@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Quiz> Quizzes => Set<Quiz>();
     public DbSet<QuizScore> QuizScores => Set<QuizScore>();
+    public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -85,6 +86,14 @@ public class AppDbContext : DbContext
         {
             b.ToTable("QuestionAnswers");
             b.HasIndex(a => new { a.QuizScoreId, a.QuestionIndex }).IsUnique();
+        });
+
+        // UserAchievement
+        // a user can unlock each achievement only once. deleting the user deletes their achievements
+        modelBuilder.Entity<UserAchievement>(b =>
+        {
+            b.HasIndex(a => new { a.UserId, a.Achievement }).IsUnique();
+            b.HasOne<User>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
