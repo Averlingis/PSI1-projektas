@@ -37,6 +37,8 @@ export default function useProfilePicture(initialPicture) {
   // making and freeing it in the same place means the picture can never be left with a freed URL
   useLayoutEffect(() => {
     if (!picture) {
+      // the URL is an external resource that has to be created and freed here, so setting state is intended
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setImageUrl(null);
       return;
     }
