@@ -1,0 +1,14 @@
+**/bin
+**/obj
+**/node_modules
+**/coverage
+coveragereport
+src/client/dist
+
+.git
+.github
+tests
+Docs
+
+**/appsettings.Development.json
+src/PSI1.Api/Uploads

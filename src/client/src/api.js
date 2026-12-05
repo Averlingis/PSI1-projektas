@@ -2,8 +2,6 @@
 // Keeping this separate means components don't need to know
 // the URL or fetch details — they just call register()/login().
 
-const API_BASE = "http://localhost:5158";
-
 function extractErrorMessage(data, fallback) {
   // ASP.NET's [ApiController] validation errors come back as:
   // { errors: { FieldName: ["message"] } } instead of a flat message.
@@ -15,7 +13,7 @@ function extractErrorMessage(data, fallback) {
 }
 
 export async function register(email, username, password) {
-  const response = await fetch(`${API_BASE}/api/auth/register`, {
+  const response = await fetch("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, username, password }),
@@ -31,7 +29,7 @@ export async function register(email, username, password) {
 }
 
 export async function login(email, password) {
-  const response = await fetch(`${API_BASE}/api/auth/login`, {
+  const response = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
@@ -57,7 +55,7 @@ async function authFetch(path, options = {}) {
 
   let response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(path, {
       ...options,
       headers: {
         ...(isFormData ? {} : { "Content-Type": "application/json" }),
@@ -95,7 +93,7 @@ async function authFetch(path, options = {}) {
 export async function getLanguages() {
   let response;
   try {
-    response = await fetch(`${API_BASE}/api/languages`);
+    response = await fetch("/api/languages");
   } catch {
     throw new Error("Could not reach the server. Please try again.");
   }
@@ -124,7 +122,7 @@ export async function selectLanguage(language) {
 export async function getCategories() {
   let response;
   try {
-    response = await fetch(`${API_BASE}/api/categories`);
+    response = await fetch("/api/categories");
   } catch {
     throw new Error("Could not reach the server. Please try again.");
   }
@@ -169,7 +167,7 @@ export async function getProfilePicture() {
 
   let response;
   try {
-    response = await fetch(`${API_BASE}/api/profile/picture`, {
+    response = await fetch("/api/profile/picture", {
       headers: { Authorization: `Bearer ${token}` },
     });
   } catch {
@@ -198,7 +196,7 @@ export async function getQuizzes({ category, language }) {
   if (category) params.set("category", category);
   if (language) params.set("language", language);
 
-  const response = await fetch(`${API_BASE}/api/quizzes?${params}`);
+  const response = await fetch(`/api/quizzes?${params}`);
 
   if (!response.ok) {
     throw new Error("Could not load quizzes.");
