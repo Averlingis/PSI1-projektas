@@ -1,4 +1,4 @@
-# PSI1 Project
+# Lingora
 
 A web-based language learning application that combines elements of **Duolingo** and **Kahoot**.
 
@@ -30,11 +30,10 @@ quizzes and shows them what to practise next.
 
 1. Create an account or log in.
 2. Choose the language you want to learn.
-3. Choose a learning category.
-4. Start a learning session or join a multiplayer game.
-5. Answer questions and track your progress.
-6. Review your results and performance feedback.
-7. Create and share your own quizzes.
+3. Start a learning session or join a multiplayer game.
+4. Answer questions and track your progress.
+5. Review your results and performance feedback.
+6. Create and share your own quizzes.
 
 ## Tech
 
