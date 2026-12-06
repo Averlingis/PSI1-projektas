@@ -207,6 +207,31 @@ namespace PSI1.Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("PSI1.Api.Models.UserAchievement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Achievement")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UnlockedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Achievement")
+                        .IsUnique();
+
+                    b.ToTable("UserAchievements");
+                });
+
             modelBuilder.Entity("PSI1.Api.Models.AnswerOptionRow", b =>
                 {
                     b.HasOne("PSI1.Api.Models.Question", null)
@@ -250,6 +275,15 @@ namespace PSI1.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("PSI1.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PSI1.Api.Models.UserAchievement", b =>
+                {
                     b.HasOne("PSI1.Api.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
