@@ -12,3 +12,4 @@ Docs
 
 **/appsettings.Development.json
 src/PSI1.Api/Uploads
+**/.env
