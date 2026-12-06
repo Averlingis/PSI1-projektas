@@ -56,31 +56,31 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<QuizCreationLocks>();
 builder.Services.AddSingleton<ProgressAnalyzer>();
 
-// Allow the React server to call this API from the browser.
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowReactDev", policy =>
-    {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
-    });
-});
-
 //Finalises config and builds obj
 var app = builder.Build();
 
 app.UseExceptionHandler();
-app.UseCors("AllowReactDev");
+
+// The API also serves the built React client from wwwroot, so the client and the API
+// share one address and no CORS is needed. UseDefaultFiles must come before
+// UseStaticFiles so that "/" is answered with index.html.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-if (app.Environment.IsDevelopment())
+// Integration tests create and migrate their own database, so they skip this.
+if (!app.Environment.IsEnvironment("Testing"))
 {
     using var scope = app.Services.CreateScope();
+
+    // a new database (for example in a fresh container) has no tables yet
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+
     var seeder = scope.ServiceProvider.GetRequiredService<QuizSeeder>();
     await seeder.SeedAsync(Path.Combine(app.Environment.ContentRootPath, "SeedData"));
 }
