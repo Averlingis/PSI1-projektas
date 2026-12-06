@@ -43,6 +43,8 @@ quizzes and shows them what to practise next.
 | Frontend | React |
 | Database | PostgreSQL |
 
+The database schema is managed with EF Core migrations. They are applied automatically when the API starts.
+
 ## Team
 
 The project is being developed by Software Systems Engineering students at Vilnius University:
