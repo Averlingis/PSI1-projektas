@@ -1,0 +1,115 @@
+using Microsoft.Extensions.Time.Testing;
+
+using PSI1.Api.Models;
+using PSI1.Api.Multiplayer;
+
+namespace PSI1.Api.Tests.Multiplayer;
+
+public class LobbyStoreTests
+{
+    private static readonly LobbyQuiz Quiz = new(1, "Food basics", 10, Language.Lithuanian, Category.Food);
+    private readonly FakeTimeProvider _time = new();
+    private readonly LobbyStore _store;
+
+    // xUnit creates a new instance for every test, so each test gets an empty store.
+    public LobbyStoreTests()
+    {
+        _store = new LobbyStore(_time);
+    }
+
+    private static LobbyPlayer Player(int userId) => new(userId, $"user{userId}", $"connection{userId}");
+
+    // fills the store up to the limit, every lobby with a different host
+    private List<Lobby> CreateMaxLobbies()
+    {
+        var lobbies = new List<Lobby>();
+
+        for (var userId = 1; userId <= LobbyStore.MaxLobbies; userId++)
+        {
+            lobbies.Add(_store.Create(Player(userId), Quiz));
+        }
+
+        return lobbies;
+    }
+
+    [Fact]
+    public void Create_AddsHostAsFirstPlayer()
+    {
+        var host = Player(1);
+
+        var lobby = _store.Create(host, Quiz);
+
+        Assert.Equal(host, Assert.Single(lobby.Players));
+        Assert.Equal(host.UserId, lobby.HostUserId);
+    }
+
+    [Fact]
+    public void Create_SetsCreatedAtFromTimeProvider()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        Assert.Equal(_time.GetUtcNow(), lobby.CreatedAt);
+    }
+
+    [Fact]
+    public void Create_ManyLobbies_CodesAreUnique()
+    {
+        var lobbies = CreateMaxLobbies();
+
+        Assert.Equal(LobbyStore.MaxLobbies, lobbies.Select(lobby => lobby.Code).Distinct().Count());
+    }
+
+    [Fact]
+    public void Create_HostAlreadyHasLobby_RemovesOldLobby()
+    {
+        var host = Player(1);
+        var first = _store.Create(host, Quiz);
+
+        var second = _store.Create(host, Quiz);
+
+        Assert.Null(_store.Get(first.Code));
+        Assert.Same(second, _store.Get(second.Code));
+    }
+
+    [Fact]
+    public void Create_LimitReached_Throws()
+    {
+        CreateMaxLobbies();
+
+        Assert.Throws<LobbyLimitReachedException>(() => _store.Create(Player(LobbyStore.MaxLobbies + 1), Quiz));
+    }
+
+    [Fact]
+    public void Create_LimitReachedAndHostHasLobby_ReplacesIt()
+    {
+        CreateMaxLobbies();
+
+        var lobby = _store.Create(Player(1), Quiz);
+
+        Assert.Same(lobby, _store.Get(lobby.Code));
+    }
+
+    [Fact]
+    public void Get_ExistingCode_ReturnsLobby()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        Assert.Same(lobby, _store.Get(lobby.Code));
+    }
+
+    [Fact]
+    public void Get_UnknownCode_ReturnsNull()
+    {
+        Assert.Null(_store.Get("ABCDEF"));
+    }
+
+    [Fact]
+    public void Remove_ExistingCode_RemovesLobby()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        _store.Remove(lobby.Code);
+
+        Assert.Null(_store.Get(lobby.Code));
+    }
+}
