@@ -75,21 +75,21 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-
 // answers whether the API runs and can reach the DB.
 app.MapHealthChecks("/health");
 
-// Integration tests create and migrate their own database, so they skip this.
-if (!app.Environment.IsEnvironment("Testing"))
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
-
     // a new database (for example in a fresh container) has no tables yet
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
 
-    var seeder = scope.ServiceProvider.GetRequiredService<QuizSeeder>();
-    await seeder.SeedAsync(Path.Combine(app.Environment.ContentRootPath, "SeedData"));
+    // Tests do not require seeded quizzes.
+    if (!app.Environment.IsEnvironment("Testing"))
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<QuizSeeder>();
+        await seeder.SeedAsync(Path.Combine(app.Environment.ContentRootPath, "SeedData"));
+    }
 }
 
 app.Run();
