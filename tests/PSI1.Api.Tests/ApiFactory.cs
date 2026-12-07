@@ -2,7 +2,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -73,5 +75,29 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!.Token);
 
         return client;
+    }
+
+    public async Task<string> CreateTokenAsync()
+    {
+        using var client = await CreateAuthenticatedClientAsync();
+
+        return client.DefaultRequestHeaders.Authorization!.Parameter!;
+    }
+
+    // a SignalR connection to the test server. The token goes in the URL, like the browser sends it.
+    public HubConnection CreateHubConnection(string? token)
+    {
+        var path = token is null ? "hubs/game" : $"hubs/game?access_token={token}";
+
+        return new HubConnectionBuilder()
+            .WithUrl(new Uri(Server.BaseAddress, path), options =>
+            {
+                // the test server runs in memory, so requests go to it directly
+                options.HttpMessageHandlerFactory = _ => Server.CreateHandler();
+
+                // the test server doesn't support WebSockets
+                options.Transports = HttpTransportType.LongPolling;
+            })
+            .Build();
     }
 }
