@@ -12,6 +12,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': apiTarget,
+      '/hubs': { target: apiTarget, ws: true },
     },
   },
 })
