@@ -30,11 +30,24 @@ services:
       Jwt__Key: ${JWT_KEY:-development-only-key-change-me-before-deploying}
       Jwt__Issuer: PSI1.Api
       Jwt__Audience: PSI1.Api
+      # telemetry goes to the lgtm service
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4317
+      # metrics every 10 s instead of 60 s, so the graphs are close to live
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
     ports:
       # on a server set APP_BIND=127.0.0.1, because the tunnel does not need the port
       - "${APP_BIND:-0.0.0.0}:8080:8080"
     volumes:
       - uploads:/app/uploads
+    restart: unless-stopped
+
+  lgtm:
+    image: grafana/otel-lgtm
+    environment: 
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    ports: 
+      - "127.0.0.1:3000:3000"
     restart: unless-stopped
 
   # only started with: docker compose --profile cloudflare up -d

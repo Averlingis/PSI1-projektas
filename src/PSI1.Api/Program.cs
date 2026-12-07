@@ -6,6 +6,13 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
+using Npgsql;
+
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+
 using PSI1.Api.Data;
 using PSI1.Api.Exceptions;
 using PSI1.Api.Import;
@@ -31,6 +38,26 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>();
+
+// sends traces, metrics and logs to Grafana over OTLP (the address is in OTEL_EXPORTER_OTLP_ENDPOINT).
+// /health isn't traced, because it is called all the time and would hide the real requests.
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("lingora-api"))
+    .WithTracing(tracing =>
+    {
+        tracing.AddAspNetCoreInstrumentation(options =>
+            options.Filter = context => !context.Request.Path.StartsWithSegments("/health"));
+        tracing.AddHttpClientInstrumentation();
+        tracing.AddNpgsql();
+    })
+    .WithMetrics(metrics =>
+    {
+        metrics.AddAspNetCoreInstrumentation();
+        metrics.AddHttpClientInstrumentation();
+        metrics.AddRuntimeInstrumentation();
+    })
+    .WithLogging()
+    .UseOtlpExporter();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
