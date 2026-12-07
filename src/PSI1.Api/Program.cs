@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using PSI1.Api.Data;
 using PSI1.Api.Exceptions;
 using PSI1.Api.Import;
+using PSI1.Api.Multiplayer;
 using PSI1.Api.QuizBuilding;
 using PSI1.Api.Services;
 
@@ -45,8 +46,26 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
         };
+
+        // browsers can't send headers when opening a WebSocket, so the SignalR client
+        // sends the token in the URL. It is accepted there only for hub requests.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+
+                if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
     });
 
+builder.Services.AddSignalR();
 builder.Services.AddAuthorization();
 builder.Services.AddSingleton<JsonQuizImporter>();
 builder.Services.AddSingleton<QuizBuilder>();
@@ -77,6 +96,9 @@ app.MapControllers();
 
 // answers whether the API runs and can reach the DB.
 app.MapHealthChecks("/health");
+
+// real-time connection for multiplayer
+app.MapHub<GameHub>("/hubs/game");
 
 using (var scope = app.Services.CreateScope())
 {
