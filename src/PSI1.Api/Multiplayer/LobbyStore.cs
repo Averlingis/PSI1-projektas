@@ -1,0 +1,63 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+
+namespace PSI1.Api.Multiplayer;
+
+// Keeps all lobbies in server memory. It is a singleton, because hub instances
+// are created for every call and can't keep state.
+public class LobbyStore
+{
+    public const int MaxLobbies = 50;
+    private const int CodeLength = 6;
+    private const string CodeCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    private readonly ConcurrentDictionary<string, Lobby> _lobbies = new();
+    private readonly TimeProvider _timeProvider;
+    private readonly Lock _createLock = new();
+
+    public LobbyStore(TimeProvider timeProvider)
+    {
+        _timeProvider = timeProvider;
+    }
+
+    public Lobby Create(LobbyPlayer host, LobbyQuiz quiz)
+    {
+        lock (_createLock)
+        {
+            // a user has at most one lobby, so the host's old lobby is removed first.
+            var oldLobby = _lobbies.Values.FirstOrDefault(lobby => lobby.HostUserId == host.UserId);
+
+            if (oldLobby is not null)
+            {
+                Remove(oldLobby.Code);
+            }
+
+            if (_lobbies.Count >= MaxLobbies)
+            {
+                throw new LobbyLimitReachedException();
+            }
+
+            // a new code is tried until a free one is found.
+            while (true)
+            {
+                var code = RandomNumberGenerator.GetString(CodeCharacters, CodeLength);
+                var lobby = new Lobby(code, quiz, host, _timeProvider.GetUtcNow());
+
+                if (_lobbies.TryAdd(code, lobby))
+                {
+                    return lobby;
+                }
+            }
+        }
+    }
+
+    public Lobby? Get(string code)
+    {
+        return _lobbies.TryGetValue(code, out var lobby) ? lobby : null;
+    }
+
+    public void Remove(string code)
+    {
+        _lobbies.TryRemove(code, out _);
+    }
+}

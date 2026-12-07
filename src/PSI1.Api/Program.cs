@@ -65,7 +65,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddSignalR();
 builder.Services.AddAuthorization();
 builder.Services.AddSingleton<JsonQuizImporter>();
 builder.Services.AddSingleton<QuizBuilder>();
@@ -77,6 +76,8 @@ builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<QuizCreationLocks>();
 builder.Services.AddSingleton<ProgressAnalyzer>();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<LobbyStore>();
 
 //Finalises config and builds obj
 var app = builder.Build();
