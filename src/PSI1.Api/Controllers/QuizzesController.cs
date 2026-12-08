@@ -21,19 +21,22 @@ public class QuizzesController : ControllerBase
     private readonly TimeProvider _timeProvider;
     private readonly QuizCreationLocks _creationLocks;
     private readonly AppMetrics _metrics;
+    private readonly AchievementService _achievementService;
 
     public QuizzesController(
      AppDbContext db,
      QuizBuilder quizBuilder,
      QuizCreationLocks creationLocks,
      TimeProvider timeProvider,
-     AppMetrics metrics)
+     AppMetrics metrics,
+     AchievementService achievementService)
     {
         _db = db;
         _quizBuilder = quizBuilder;
         _creationLocks = creationLocks;
         _timeProvider = timeProvider;
         _metrics = metrics;
+        _achievementService = achievementService;
     }
 
     [HttpGet]
@@ -139,12 +142,17 @@ public class QuizzesController : ControllerBase
 
         await _db.SaveChangesAsync();
 
+        List<AchievementDefinition> newAchievements = [];
+
         if (isQuizCompleted)
         {
             _metrics.QuizCompleted();
+
+            // checked after the answer is saved, so the quiz that was just completed is counted
+            newAchievements = await _achievementService.UnlockNewAsync(userId);
         }
 
-        return Ok(new AnswerResultResponse(isCorrect, correctOptionText));
+        return Ok(new AnswerResultResponse(isCorrect, correctOptionText, newAchievements));
     }
 
     [Authorize]
@@ -270,7 +278,7 @@ public class QuizzesController : ControllerBase
     [Authorize]
     [HttpPost]
     [RequestSizeLimit(1_000_000)]
-    public async Task<ActionResult<QuizSummaryResponse>> CreateQuiz(
+    public async Task<ActionResult<CreateQuizResponse>> CreateQuiz(
         [FromBody] CreateQuizRequest request)
     {
         var userId = User.GetUserId();
@@ -317,16 +325,21 @@ public class QuizzesController : ControllerBase
             semaphore.Release();
         }
 
+        // checked after the quiz is saved, so the quiz that was just created is counted
+        var newAchievements = await _achievementService.UnlockNewAsync(userId);
+
         return StatusCode(
             StatusCodes.Status201Created,
-            new QuizSummaryResponse(
-                quiz.Id,
-                quiz.Title,
-                quiz.Description,
-                quiz.Category,
-                quiz.Language,
-                quiz.Questions.Count,
-                quiz.IsPublic));
+            new CreateQuizResponse(
+                new QuizSummaryResponse(
+                    quiz.Id,
+                    quiz.Title,
+                    quiz.Description,
+                    quiz.Category,
+                    quiz.Language,
+                    quiz.Questions.Count,
+                    quiz.IsPublic),
+                newAchievements));
     }
 
     private async Task<ActionResult<List<QuizSummaryResponse>>> GetSummariesAsync(IQueryable<Quiz> query, Category? category, Language? language)

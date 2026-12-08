@@ -109,6 +109,7 @@ builder.Services.AddSingleton<LobbyStore>();
 builder.Services.AddSingleton<AppMetrics>();
 builder.Services.AddSingleton<AchievementChecker>();
 builder.Services.AddScoped<UsernameGenerator>();
+builder.Services.AddScoped<AchievementService>();
 
 //Finalises config and builds obj
 var app = builder.Build();
