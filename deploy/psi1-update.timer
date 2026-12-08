@@ -1,0 +1,12 @@
+# Starts psi1-update.service every minute.
+# If the previous run is still going, systemd doesn't start a second one,
+# and the script also guards itself with flock.
+[Unit]
+Description=PSI1: check GitHub for new commits every minute
+
+[Timer]
+OnCalendar=minutely #runs at second 00 of every minute
+Unit=psi1-update.service #The service to start when the timer fires
+
+[Install]
+WantedBy=timers.target #start this timer automatically at boot as part of the standard timers.target milestone
