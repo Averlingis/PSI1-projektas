@@ -23,17 +23,20 @@ public class ProfileController : ControllerBase
     private readonly string _picturesDirectory;
     private readonly TimeProvider _timeProvider;
     private readonly ProgressAnalyzer _progressAnalyzer;
+    private readonly AchievementChecker _achievementChecker;
 
     public ProfileController(
         AppDbContext db,
         IWebHostEnvironment environment,
         IConfiguration configuration,
         TimeProvider timeProvider,
-        ProgressAnalyzer progressAnalyzer)
+        ProgressAnalyzer progressAnalyzer,
+        AchievementChecker achievementChecker)
     {
         _db = db;
         _timeProvider = timeProvider;
         _progressAnalyzer = progressAnalyzer;
+        _achievementChecker = achievementChecker;
         // tests point Uploads:Path to a temporary foldert herefore they never touch the real Uploads folder
         _picturesDirectory = configuration["Uploads:Path"]
             ?? Path.Combine(environment.ContentRootPath, "Uploads");
@@ -115,6 +118,28 @@ public class ProfileController : ControllerBase
             .ToList();
 
         return Ok(_progressAnalyzer.Analyze(counts));
+    }
+
+    // every achievement with its name, requirement and the date the user unlocked it
+    [HttpGet("achievements")]
+    public async Task<ActionResult<List<AchievementProgressResponse>>> GetAchievements()
+    {
+        var userId = User.GetUserId();
+
+        var unlocked = await _db.UserAchievements
+            .AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .ToDictionaryAsync(a => a.Achievement, a => a.UnlockedAt);
+
+        var achievements = _achievementChecker.Definitions
+            .Select(d => new AchievementProgressResponse(
+                d.Achievement,
+                d.Name,
+                d.Requirement,
+                unlocked.TryGetValue(d.Achievement, out var unlockedAt) ? unlockedAt : (DateTimeOffset?)null))
+            .ToList();
+
+        return Ok(achievements);
     }
 
     [HttpGet("picture")]
