@@ -42,8 +42,24 @@ quizzes and shows them what to practise next.
 | Backend | ASP.NET Core |
 | Frontend | React |
 | Database | PostgreSQL |
+| Monitoring | OpenTelemetry, Grafana |
 
 The database schema is managed with EF Core migrations. They are applied automatically when the API starts.
+
+## Monitoring
+
+The API sends traces, metrics and logs to Grafana with OpenTelemetry. `/health` answers `Healthy` when the API runs and can reach the database.
+
+To open Grafana:
+
+1. Run `docker compose up -d --build`.
+2. Open http://localhost:3000 and log in as `admin` with the password from `GRAFANA_PASSWORD` in `.env` (`admin` without a `.env`).
+3. Open Explore and choose a data source:
+   - Tempo for traces: search for the service `lingora-api`. Each request shows its database queries inside it.
+   - Prometheus for metrics, for example `http_server_request_duration_seconds_count`, `quizzes_completed_total` and `lobbies_active`.
+   - Loki for logs: `{service_name="lingora-api"}`.
+
+On a server, Grafana's port is reachable only from the server itself, so it isn't exposed to the internet.
 
 ## Team
 
