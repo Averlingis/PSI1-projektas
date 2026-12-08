@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 using Microsoft.Extensions.Time.Testing;
 
 using PSI1.Api.Models;
@@ -90,6 +92,37 @@ public class LobbyStoreTests
     }
 
     [Fact]
+    public void Create_ManyAtTheSameTime_KeepsTheLimit()
+    {
+        var created = 0;
+
+        Parallel.For(1, LobbyStore.MaxLobbies * 2 + 1, userId =>
+        {
+            try
+            {
+                _store.Create(Player(userId), Quiz);
+                Interlocked.Increment(ref created);
+            }
+            catch (LobbyLimitReachedException)
+            {
+                // expected for the hosts over the limit
+            }
+        });
+
+        Assert.Equal(LobbyStore.MaxLobbies, created);
+    }
+
+    [Fact]
+    public void Create_SameHostAtTheSameTime_KeepsOneLobby()
+    {
+        var lobbies = new ConcurrentBag<Lobby>();
+
+        Parallel.For(0, 100, _ => lobbies.Add(_store.Create(Player(1), Quiz)));
+
+        Assert.Single(lobbies, lobby => _store.Get(lobby.Code) is not null);
+    }
+
+    [Fact]
     public void Get_ExistingCode_ReturnsLobby()
     {
         var lobby = _store.Create(Player(1), Quiz);
@@ -104,11 +137,29 @@ public class LobbyStoreTests
     }
 
     [Fact]
+    public void Get_LowerCaseCode_ReturnsLobby()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        Assert.Same(lobby, _store.Get(lobby.Code.ToLowerInvariant()));
+    }
+
+    [Fact]
     public void Remove_ExistingCode_RemovesLobby()
     {
         var lobby = _store.Create(Player(1), Quiz);
 
         _store.Remove(lobby.Code);
+
+        Assert.Null(_store.Get(lobby.Code));
+    }
+
+    [Fact]
+    public void Remove_LowerCaseCode_RemovesLobby()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        _store.Remove(lobby.Code.ToLowerInvariant());
 
         Assert.Null(_store.Get(lobby.Code));
     }
