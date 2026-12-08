@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import RegisterForm from "./components/RegisterForm";
 import LoginForm from "./components/LoginForm";
 import HeaderAvatar from "./components/HeaderAvatar";
@@ -8,6 +8,7 @@ import QuizDetail from "./components/QuizDetail";
 import CreateQuizForm from "./components/CreateQuizForm";
 import QuizPlay from "./components/QuizPlay";
 import QuizResult from "./components/QuizResult";
+import AchievementPopup from "./components/AchievementPopup";
 import {
   getLanguages,
   getSelectedLanguage,
@@ -62,6 +63,8 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   // the picture is loaded together with the profile, undefined means not preloaded
   const [profilePicture, setProfilePicture] = useState(undefined);
+  // newly unlocked achievements waiting for their pop-up, the first one is shown
+  const [achievementQueue, setAchievementQueue] = useState([]);
 
   // once logged in, load the list of languages to choose from
   useEffect(() => {
@@ -127,6 +130,18 @@ export default function App() {
     };
   }, [token, step, selectedQuiz, isCreating]);
 
+  // adds new achievements to the end of the queue, so several are shown one after another
+  function showAchievements(achievements) {
+    if (!achievements?.length) return;
+    setAchievementQueue((queue) => [...queue, ...achievements]);
+  }
+
+  // removes the shown achievement, the next one in the queue appears.
+  // useCallback keeps the same function between renders, so the pop-up's 5 second timer isn't restarted
+  const closeAchievement = useCallback(() => {
+    setAchievementQueue((queue) => queue.slice(1));
+  }, []);
+
   // called after successful login, saves the jw token
   function handleLoginSuccess(newToken) {
     localStorage.setItem("token", newToken);
@@ -158,6 +173,7 @@ export default function App() {
     setIsViewingProfile(false);
     setProfile(null);
     setProfilePicture(undefined);
+    setAchievementQueue([]);
   }
 
   // sends the chosen language to the backend, using the saved jw token
@@ -376,7 +392,8 @@ export default function App() {
           {step === "ready" && isCreating && (
             <CreateQuizForm
               onBack={() => setIsCreating(false)}
-              onCreated={async (quiz) => {
+              onCreated={async (quiz, newAchievements) => {
+                showAchievements(newAchievements);
                 await openQuizDetail(quiz);
                 setIsCreating(false);
               }}
@@ -397,6 +414,7 @@ export default function App() {
             <QuizPlay
               quiz={selectedQuiz}
               initialQuestionIndex={initialQuestionIndex}
+              onAchievements={showAchievements}
               onQuit={() => {
                 if (isResuming) {
                   setSelectedQuiz(null);
@@ -419,6 +437,15 @@ export default function App() {
           )}
 
         </div>
+
+        {/* outside the card, so it stays in the corner whatever screen is open */}
+        {achievementQueue.length > 0 && (
+          <AchievementPopup
+            key={achievementQueue[0].achievement}
+            achievement={achievementQueue[0]}
+            onClose={closeAchievement}
+          />
+        )}
       </div>
     );
   }
