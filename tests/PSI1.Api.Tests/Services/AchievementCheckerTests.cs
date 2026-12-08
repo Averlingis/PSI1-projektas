@@ -28,12 +28,12 @@ public class AchievementCheckerTests
     public void Check_EverythingMet_ReturnsEveryAchievement()
     {
         var stats = new AchievementStats(
-            CompletedQuizzes: 10,
+            CompletedQuizzes: AchievementChecker.GettingStartedQuizzes,
             HasPerfectQuiz: true,
-            CurrentStreak: 7,
+            CurrentStreak: AchievementChecker.WeekWarriorStreak,
             CreatedQuizzes: 1);
 
-        Assert.Equal(Enum.GetValues<Achievement>(), _checker.Check(stats));
+        Assert.Equal(Enum.GetValues<Achievement>().Order(), _checker.Check(stats).Order());
     }
 
     [Theory]

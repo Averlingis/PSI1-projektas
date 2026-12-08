@@ -11,7 +11,7 @@ public class AchievementChecker
     public const int OnFireStreak = 3;
     public const int WeekWarriorStreak = 7;
 
-    public List<AchievementDefinition> Definitions { get; } =
+    public IReadOnlyList<AchievementDefinition> Definitions { get; } =
     [
         new(Achievement.FirstSteps, "First steps", "Complete your first quiz."),
         new(Achievement.GettingStarted, "Getting started", $"Complete {GettingStartedQuizzes} quizzes."),
