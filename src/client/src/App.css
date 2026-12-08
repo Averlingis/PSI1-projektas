@@ -669,3 +669,8 @@ body {
   font-size: 1rem;
   cursor: pointer;
 }
+
+/* log out shown in red */
+.avatar-menu button.avatar-menu-logout {
+  color: #c62828;
+}

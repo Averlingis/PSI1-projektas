@@ -7,7 +7,6 @@ export default function ProfilePage({
   language,
   onPictureChange,
   onChangeLanguage,
-  onLogout,
   onBack,
 }) {
   return (
@@ -35,9 +34,6 @@ export default function ProfilePage({
       </div>
 
       <div className="profile-actions">
-        <button className="secondary-button" onClick={onLogout}>
-          Log out
-        </button>
         <button className="secondary-button" onClick={onBack}>
           Back
         </button>

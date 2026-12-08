@@ -22,8 +22,8 @@ import {
 import "./App.css";
 
 const SESSION_EXPIRED_MESSAGE = "Your session has expired. Please log in again.";
-// placeholder until the app has a real name
-const APP_NAME = "App name";
+
+const APP_NAME = "Lingora";
 
 export default function App() {
   // tracks which screen the user is on before log in
@@ -343,7 +343,7 @@ export default function App() {
             <>
               <div className="home-header">
                 <span className="app-name">{APP_NAME}</span>
-                <HeaderAvatar onEditProfile={openProfile} />
+                <HeaderAvatar onEditProfile={openProfile} onLogout={handleLogout} />
               </div>
 
               {latestInProgress && (
@@ -384,7 +384,6 @@ export default function App() {
               language={selected}
               onPictureChange={setProfilePicture}
               onChangeLanguage={() => setStep("language")}
-              onLogout={handleLogout}
               onBack={closeProfile}
             />
           )}
