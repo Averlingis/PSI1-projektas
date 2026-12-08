@@ -5,10 +5,8 @@ export default function ProfilePage({
   profile,
   picture,
   language,
-  category,
   onPictureChange,
   onChangeLanguage,
-  onChangeCategory,
   onLogout,
   onBack,
 }) {
@@ -28,15 +26,11 @@ export default function ProfilePage({
           <p className="auth-error">Could not load your profile details.</p>
         )}
         <p><strong>Language:</strong> {language || "none yet"}</p>
-        <p><strong>Category:</strong> {category || "none yet"}</p>
       </div>
 
       <div className="step-actions">
         <button className="secondary-button" onClick={onChangeLanguage}>
           Change language
-        </button>
-        <button className="secondary-button" onClick={onChangeCategory}>
-          Change category
         </button>
       </div>
 

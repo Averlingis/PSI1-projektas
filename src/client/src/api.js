@@ -134,19 +134,6 @@ export async function getCategories() {
   return response.json(); // ["Nature", "Culture", ...]
 }
 
-// Gets the category the user has already saved, if any.
-export async function getSelectedCategory() {
-  return authFetch("/api/categories/selected"); // { category: "Food" | null }
-}
-
-// Sends the user's selected category to the backend.
-export async function selectCategory(category) {
-  return authFetch("/api/categories/select", {
-    method: "PUT",
-    body: JSON.stringify({ category }),
-  });
-}
-
 // Uploads a new profile picture as multipart/form-data.
 // The backend expects the file under the field name "file".
 export async function uploadProfilePicture(file) {
