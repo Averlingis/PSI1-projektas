@@ -1,6 +1,9 @@
 src/PSI1.Api/Uploads/
 appsettings.Development.json
 
+# personal VS Code settings
+.vscode/
+
 # User-specific files
 *.rsuser
 *.suo
