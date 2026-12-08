@@ -1,6 +1,10 @@
 using System.Net;
 
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+
+using PSI1.Api.Multiplayer;
 
 namespace PSI1.Api.Tests.Multiplayer;
 
@@ -14,26 +18,37 @@ public class GameHubTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Ping_FromOneClient_IsReceivedByAnother()
+    public async Task CreateLobby_AccessibleQuiz_ReturnsCode()
     {
-        var senderToken = await _factory.CreateTokenAsync();
-        var listenerToken = await _factory.CreateTokenAsync();
+        var token = await _factory.CreateTokenAsync();
+        var quizId = await _factory.CreateQuizAsync();
 
-        await using var sender = _factory.CreateHubConnection(senderToken);
-        await using var listener = _factory.CreateHubConnection(listenerToken);
+        await using var connection = _factory.CreateHubConnection(token);
+        await connection.StartAsync();
 
-        // completes when the listener receives "Pong"
-        var received = new TaskCompletionSource<string>();
-        listener.On<string>("Pong", message => received.TrySetResult(message));
+        var code = await connection.InvokeAsync<string>("CreateLobby", quizId);
 
-        await sender.StartAsync();
-        await listener.StartAsync();
+        var lobby = _factory.Services.GetRequiredService<LobbyStore>().Get(code);
 
-        await sender.InvokeAsync("Ping", "hello");
+        Assert.NotNull(lobby);
+        Assert.Equal(quizId, lobby.Quiz.QuizId);
+        Assert.Equal(3, lobby.Quiz.QuestionCount);
+    }
 
-        var message = await received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    [Fact]
+    public async Task CreateLobby_OtherUsersPrivateQuiz_IsRejected()
+    {
+        using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
+        var quizId = await _factory.CreateQuizAsync(ApiFactory.GetUserId(ownerClient), false);
 
-        Assert.Equal("hello", message);
+        var token = await _factory.CreateTokenAsync();
+
+        await using var connection = _factory.CreateHubConnection(token);
+        await connection.StartAsync();
+
+        var exception = await Assert.ThrowsAsync<HubException>(() => connection.InvokeAsync<string>("CreateLobby", quizId));
+
+        Assert.Contains("Quiz not found.", exception.Message);
     }
 
     [Fact]
