@@ -107,6 +107,7 @@ builder.Services.AddSingleton<ProgressAnalyzer>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<LobbyStore>();
 builder.Services.AddSingleton<AppMetrics>();
+builder.Services.AddScoped<UsernameGenerator>();
 
 //Finalises config and builds obj
 var app = builder.Build();

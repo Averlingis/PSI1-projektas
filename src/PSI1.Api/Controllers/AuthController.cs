@@ -19,11 +19,13 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly JwtTokenService _tokenService;
+    private readonly UsernameGenerator _usernameGenerator;
 
-    public AuthController(AppDbContext db, JwtTokenService tokenService)
+    public AuthController(AppDbContext db, JwtTokenService tokenService, UsernameGenerator usernameGenerator)
     {
         _db = db;
         _tokenService = tokenService;
+        _usernameGenerator = usernameGenerator;
     }
 
     // Handles POST req
@@ -37,17 +39,11 @@ public class AuthController : ControllerBase
             return Conflict(new { message = "Email already registered." });
         }
 
-        // reject duplicate usernames too, since Username is unique in the database
-        var usernameExists = await _db.Users.AnyAsync(u => u.Username.ToLower() == request.Username.ToLower());
-        if (usernameExists)
-        {
-            return Conflict(new { message = "Username already taken." });
-        }
-
         var user = new User
         {
             Email = request.Email.ToLower(), // store emails in lowercase to avoid duplicates
-            Username = request.Username.ToLower(),
+            // a unique username is generated, the user can change it on the profile page
+            Username = await _usernameGenerator.GenerateAsync(),
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password) // bcrypt hashes the password and generates + embeds a random salt for us
         };
 

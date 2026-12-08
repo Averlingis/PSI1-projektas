@@ -3,7 +3,6 @@ import { register } from "../api";
 
 export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
   const [email, setEmail] = useState("");
-  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -12,7 +11,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
     e.preventDefault();
     setError("");
 
-    if (!email || !username || !password) {
+    if (!email || !password) {
       setError("Please fill out all fields.");
       return;
     }
@@ -20,7 +19,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
     setLoading(true);
 
     try {
-      await register(email, username, password);
+      await register(email, password);
       onSuccess();
     } catch (err) {
       setError(err.message);
@@ -39,15 +38,6 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }) {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-
-      <label>
-        Username
-        <input
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
         />
       </label>
 

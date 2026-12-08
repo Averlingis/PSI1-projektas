@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 
 using PSI1.Api.DTOs;
 
@@ -7,11 +9,29 @@ namespace PSI1.Api.Tests.Controllers;
 
 public class AuthControllerTests : IClassFixture<ApiFactory>
 {
+    private readonly ApiFactory _factory;
     private readonly HttpClient _client;
 
     public AuthControllerTests(ApiFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
+    }
+
+    // registers a user, logs in and returns the username the server generated
+    private async Task<string> RegisterAndGetUsernameAsync(string email)
+    {
+        using var client = _factory.CreateClient();
+
+        var register = await client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, "password123"));
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+
+        var login = await client.PostAsJsonAsync("api/auth/login", new LoginRequest(email, "password123"));
+        var token = (await login.Content.ReadFromJsonAsync<LoginResponse>())!.Token;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var profile = await client.GetFromJsonAsync<ProfileResponse>("api/profile");
+        return profile!.Username;
     }
 
 
@@ -20,10 +40,7 @@ public class AuthControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task Register_ValidRequest_ReturnsCreated()
     {
-        var request = new RegisterRequest(
-            $"{Guid.NewGuid():N}@test.com",
-            Guid.NewGuid().ToString("N")[..12],
-            "password123");
+        var request = new RegisterRequest($"{Guid.NewGuid():N}@test.com", "password123");
 
         var response = await _client.PostAsJsonAsync("api/auth/register", request);
 
@@ -34,11 +51,9 @@ public class AuthControllerTests : IClassFixture<ApiFactory>
     public async Task Register_DuplicateEmail_ReturnsConflict()
     {
         var email = $"{Guid.NewGuid():N}@test.com";
-        var first = new RegisterRequest(email, Guid.NewGuid().ToString("N")[..12], "password123");
-        var second = new RegisterRequest(email, Guid.NewGuid().ToString("N")[..12], "password123");
-        await _client.PostAsJsonAsync("api/auth/register", first);
+        await _client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, "password123"));
 
-        var response = await _client.PostAsJsonAsync("api/auth/register", second);
+        var response = await _client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, "password123"));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -47,37 +62,9 @@ public class AuthControllerTests : IClassFixture<ApiFactory>
     public async Task Register_DuplicateEmailDifferentCase_ReturnsConflict()
     {
         var email = $"{Guid.NewGuid():N}@test.com";
-        var first = new RegisterRequest(email, Guid.NewGuid().ToString("N")[..12], "password123");
-        var second = new RegisterRequest(email.ToUpper(), Guid.NewGuid().ToString("N")[..12], "password123");
-        await _client.PostAsJsonAsync("api/auth/register", first);
+        await _client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, "password123"));
 
-        var response = await _client.PostAsJsonAsync("api/auth/register", second);
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Register_DuplicateUsername_ReturnsConflict()
-    {
-        var username = Guid.NewGuid().ToString("N")[..12];
-        var first = new RegisterRequest($"{Guid.NewGuid():N}@test.com", username, "password123");
-        var second = new RegisterRequest($"{Guid.NewGuid():N}@test.com", username, "password123");
-        await _client.PostAsJsonAsync("api/auth/register", first);
-
-        var response = await _client.PostAsJsonAsync("api/auth/register", second);
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Register_DuplicateUsernameDifferentCase_ReturnsConflict()
-    {
-        var username = Guid.NewGuid().ToString("N")[..12];
-        var first = new RegisterRequest($"{Guid.NewGuid():N}@test.com", username, "password123");
-        var second = new RegisterRequest($"{Guid.NewGuid():N}@test.com", username.ToUpper(), "password123");
-        await _client.PostAsJsonAsync("api/auth/register", first);
-
-        var response = await _client.PostAsJsonAsync("api/auth/register", second);
+        var response = await _client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email.ToUpper(), "password123"));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -85,10 +72,7 @@ public class AuthControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task Register_InvalidEmail_ReturnsBadRequest()
     {
-        var request = new RegisterRequest(
-            Guid.NewGuid().ToString("N")[..20],
-            Guid.NewGuid().ToString("N")[..12],
-            "password123");
+        var request = new RegisterRequest(Guid.NewGuid().ToString("N")[..20], "password123");
 
         var response = await _client.PostAsJsonAsync("api/auth/register", request);
 
@@ -98,27 +82,37 @@ public class AuthControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task Register_ShortPassword_ReturnsBadRequest()
     {
-        var request = new RegisterRequest(
-            $"{Guid.NewGuid():N}@test.com",
-            Guid.NewGuid().ToString("N")[..12],
-            "123");
+        var request = new RegisterRequest($"{Guid.NewGuid():N}@test.com", "123");
 
         var response = await _client.PostAsJsonAsync("api/auth/register", request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Theory]
-    [InlineData("ab")]
-    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
-    [InlineData("has space")]
-    public async Task Register_InvalidUsername_ReturnsBadRequest(string username)
+    [Fact]
+    public async Task Register_GeneratesUsernameFollowingTheRules()
     {
-        var request = new RegisterRequest($"{Guid.NewGuid():N}@test.com", username, "password123");
+        var username = await RegisterAndGetUsernameAsync($"{Guid.NewGuid():N}@test.com");
 
-        var response = await _client.PostAsJsonAsync("api/auth/register", request);
+        Assert.InRange(username.Length, UsernameRules.MinLength, UsernameRules.MaxLength);
+        Assert.Matches(new Regex(UsernameRules.AllowedCharacters), username);
+    }
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    [Fact]
+    public async Task Register_UsernameStartsWithUser()
+    {
+        var username = await RegisterAndGetUsernameAsync($"{Guid.NewGuid():N}@test.com");
+
+        Assert.StartsWith("user-", username);
+    }
+
+    [Fact]
+    public async Task Register_TwoUsers_GetDifferentUsernames()
+    {
+        var first = await RegisterAndGetUsernameAsync($"{Guid.NewGuid():N}@test.com");
+        var second = await RegisterAndGetUsernameAsync($"{Guid.NewGuid():N}@test.com");
+
+        Assert.NotEqual(first, second);
     }
 
     // ---------- Login ----------
@@ -127,8 +121,7 @@ public class AuthControllerTests : IClassFixture<ApiFactory>
     public async Task Login_ValidCredentials_ReturnsOkWithToken()
     {
         var email = $"{Guid.NewGuid():N}@test.com";
-        var register = new RegisterRequest(email, Guid.NewGuid().ToString("N")[..12], "password123");
-        await _client.PostAsJsonAsync("api/auth/register", register);
+        await _client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, "password123"));
 
         var response = await _client.PostAsJsonAsync("api/auth/login", new LoginRequest(email, "password123"));
 
@@ -141,8 +134,7 @@ public class AuthControllerTests : IClassFixture<ApiFactory>
     public async Task Login_EmailDifferentCase_ReturnsOkWithToken()
     {
         var email = $"{Guid.NewGuid():N}@test.com";
-        var register = new RegisterRequest(email, Guid.NewGuid().ToString("N")[..12], "password123");
-        await _client.PostAsJsonAsync("api/auth/register", register);
+        await _client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, "password123"));
 
         var response = await _client.PostAsJsonAsync("api/auth/login", new LoginRequest(email.ToUpper(), "password123"));
 
@@ -155,8 +147,7 @@ public class AuthControllerTests : IClassFixture<ApiFactory>
     public async Task Login_WrongPassword_ReturnsUnauthorized()
     {
         var email = $"{Guid.NewGuid():N}@test.com";
-        var register = new RegisterRequest(email, Guid.NewGuid().ToString("N")[..12], "password123");
-        await _client.PostAsJsonAsync("api/auth/register", register);
+        await _client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, "password123"));
 
         var response = await _client.PostAsJsonAsync("api/auth/login", new LoginRequest(email, "password345"));
 
