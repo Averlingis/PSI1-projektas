@@ -12,11 +12,11 @@ function extractErrorMessage(data, fallback) {
   return data.message || fallback;
 }
 
-export async function register(email, username, password) {
+export async function register(email, password) {
   const response = await fetch("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, username, password }),
+    body: JSON.stringify({ email, password }),
   });
 
   const data = await response.json().catch(() => ({}));
