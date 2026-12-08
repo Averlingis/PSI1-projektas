@@ -25,7 +25,7 @@ public class AuthExceptionHandlerTests : IClassFixture<ApiFactory>
     private record ErrorResponse(string Message);
 
     [Fact]
-    public async Task GetSelected_UserDeleted_ReturnsUnauthorizedWithMessage()
+    public async Task GetProfile_UserDeleted_ReturnsUnauthorizedWithMessage()
     {
         var client = await _factory.CreateAuthenticatedClientAsync();
 
@@ -35,7 +35,7 @@ public class AuthExceptionHandlerTests : IClassFixture<ApiFactory>
             await db.Users.ExecuteDeleteAsync();
         }
 
-        var response = await client.GetAsync("api/categories/selected");
+        var response = await client.GetAsync("api/profile");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<ErrorResponse>();
@@ -43,7 +43,7 @@ public class AuthExceptionHandlerTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task GetSelected_TokenWithoutSub_ReturnsUnauthorizedWithMessage()
+    public async Task GetProfile_TokenWithoutSub_ReturnsUnauthorizedWithMessage()
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("test-key-at-least-32-characters-long!!"));
         var token = new JwtSecurityToken(
@@ -57,7 +57,7 @@ public class AuthExceptionHandlerTests : IClassFixture<ApiFactory>
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
 
-        var response = await client.GetAsync("api/categories/selected");
+        var response = await client.GetAsync("api/profile");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<ErrorResponse>();

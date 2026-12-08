@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import RegisterForm from "./components/RegisterForm";
 import LoginForm from "./components/LoginForm";
-import CategorySelector from "./components/CategorySelector";
 import HeaderAvatar from "./components/HeaderAvatar";
 import ProfilePage from "./components/ProfilePage";
 import QuizList from "./components/QuizList";
@@ -12,7 +11,6 @@ import QuizResult from "./components/QuizResult";
 import {
   getLanguages,
   getSelectedLanguage,
-  getSelectedCategory,
   selectLanguage,
   resetQuizScore,
   getLatestInProgress,
@@ -31,15 +29,13 @@ export default function App() {
   const [screen, setScreen] = useState("register");
   // jw token is saved into localstorage so it doesn't disappear on refresh
   const [token, setToken] = useState(localStorage.getItem("token"));
-  // after log in the user goes through: "loading" -> "language" -> "category" -> "ready"
-  // "loading" checks the saved choices first, so returning users go straight to "ready"
+  // after log in the user goes through: "loading" -> "language" -> "ready"
+  // "loading" checks the saved language first, so returning users go straight to "ready"
   const [step, setStep] = useState("loading");
   // list of languages fetched from the backend, and whichever one is selected
   const [languages, setLanguages] = useState([]);
   const [selected, setSelected] = useState(null);
   const [languageError, setLanguageError] = useState("");
-  // category confirmed by the backend
-  const [category, setCategory] = useState(null);
   // Quiz navigation
   const [selectedQuiz, setSelectedQuiz] = useState(null);
   // progress of the selected quiz, loaded before its detail page is shown
@@ -54,13 +50,14 @@ export default function App() {
   // true after the last question, shows the result screen
   const [isFinished, setIsFinished] = useState(false);
   // Keep quiz filters when navigating between list and details
+  // null means the default: the profile language and all categories
   const [quizLanguage, setQuizLanguage] = useState(null);
   const [quizCategory, setQuizCategory] = useState(null);
   // true when the quiz list shows the user's own quizzes instead of the public ones
   const [showMyQuizzes, setShowMyQuizzes] = useState(false);
   const [isResuming, setIsResuming] = useState(false);
   // profile page, the details are loaded before the page is shown
-  // it stays open while the language or category is changed, so the user returns to it afterwards
+  // it stays open while the language is changed, so the user returns to it afterwards
   const [isViewingProfile, setIsViewingProfile] = useState(false);
   const [profile, setProfile] = useState(null);
   // the picture is loaded together with the profile, undefined means not preloaded
@@ -74,25 +71,24 @@ export default function App() {
       .catch((err) => setLanguageError(err.message));
   }, [token]);
 
-  // load the language and category the user saved earlier
-  // and skip the setup steps if both are already saved
+  // load the language the user saved earlier
+  // and skip the setup step if it is already saved
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
 
-    Promise.all([getSelectedLanguage(), getSelectedCategory()])
-      .then(([languageData, categoryData]) => {
+    getSelectedLanguage()
+      .then((languageData) => {
         if (cancelled) return;
         setSelected(languageData.language ?? null);
-        setCategory(categoryData.category ?? null);
-        setStep(languageData.language && categoryData.category ? "ready" : "language");
+        setStep(languageData.language ? "ready" : "language");
       })
       .catch((err) => {
         if (cancelled) return;
         if (err.message === SESSION_EXPIRED_MESSAGE) {
           handleLogout();
         } else {
-          // saved choices couldn't be checked, so let the user pick them again
+          // the saved language couldn't be checked, so let the user pick it again
           setLanguageError(err.message);
           setStep("language");
         }
@@ -145,7 +141,6 @@ export default function App() {
     setScreen("login");
     setStep("loading");
     setSelected(null);
-    setCategory(null);
     setSelectedQuiz(null);
     setSelectedProgress(null);
     setIsResuming(false);
@@ -320,22 +315,12 @@ export default function App() {
               <div className="step-actions">
                 <button
                   disabled={!selected}
-                  onClick={() => setStep(category ? "ready" : "category")}
+                  onClick={() => setStep("ready")}
                 >
                   Continue
                 </button>
               </div>
             </>
-          )}
-
-          {step === "category" && (
-            <CategorySelector
-              onBack={category ? undefined : () => setStep("language")}
-              onContinue={(saved) => {
-                setCategory(saved);
-                setStep("ready");
-              }}
-            />
           )}
 
           {step === "ready" && !selectedQuiz && !isCreating && !isViewingProfile && (
@@ -364,9 +349,8 @@ export default function App() {
 
               <QuizList
                 initialLanguage={selected}
-                initialCategory={category}
                 language={quizLanguage ?? selected ?? ""}
-                category={quizCategory ?? category ?? ""}
+                category={quizCategory ?? ""}
                 onLanguageChange={setQuizLanguage}
                 onCategoryChange={setQuizCategory}
                 onSelectQuiz={openQuizDetail}
@@ -382,10 +366,8 @@ export default function App() {
               profile={profile}
               picture={profilePicture}
               language={selected}
-              category={category}
               onPictureChange={setProfilePicture}
               onChangeLanguage={() => setStep("language")}
-              onChangeCategory={() => setStep("category")}
               onLogout={handleLogout}
               onBack={closeProfile}
             />
