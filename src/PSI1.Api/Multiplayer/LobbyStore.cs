@@ -11,7 +11,8 @@ public class LobbyStore
     private const int CodeLength = 6;
     private const string CodeCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    private readonly ConcurrentDictionary<string, Lobby> _lobbies = new();
+    // codes are compared ignoring case
+    private readonly ConcurrentDictionary<string, Lobby> _lobbies = new(StringComparer.OrdinalIgnoreCase);
     private readonly TimeProvider _timeProvider;
     private readonly Lock _createLock = new();
 
