@@ -1,0 +1,71 @@
+# Production stack: database, API (with the React client), Grafana and the Cloudflare tunnel.
+# Run from the repository root on the server:
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+# Secrets come from deploy/.env (copy deploy/.env.example). There are no defaults:
+# compose refuses to start if a secret is missing.
+#
+# No service publishes a port. The only way in is the tunnel, which reaches
+# api:8080 and grafana:3000 over the internal compose network.
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: psi1
+      # only used when the volume is created for the first time
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d psi1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Database=psi1;Username=postgres;Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?set JWT_KEY in deploy/.env}
+      Jwt__Issuer: PSI1.Api
+      Jwt__Audience: PSI1.Api
+      # traces, metrics and logs go to the grafana service over OTLP/gRPC
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://grafana:4317
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+    volumes:
+      - uploads:/app/uploads
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/otel-lgtm
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in deploy/.env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      # Grafana, Tempo, Loki and Prometheus all keep their data under /data
+      - grafana-data:/data
+    restart: unless-stopped
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    # the public hostnames are configured in the Cloudflare dashboard:
+    #   app domain     -> http://api:8080
+    #   grafana domain -> http://grafana:3000
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in deploy/.env}
+    depends_on:
+      - api
+      - grafana
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  uploads:
+  grafana-data:
