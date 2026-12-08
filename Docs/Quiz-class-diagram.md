@@ -53,7 +53,6 @@ classDiagram
     +string PasswordHash
     +string ProfilePictureFilename
     +Language? LearningLanguage
-    +Category? SelectedCategory
   }
   class Category {
     <<enumeration>>
