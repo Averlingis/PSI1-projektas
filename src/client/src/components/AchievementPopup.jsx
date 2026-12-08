@@ -1,17 +1,33 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 const CLOSE_AFTER_MS = 5000;
+// pop-ups unlocked together slide in one after another
+const STAGGER_SECONDS = 0.4;
 
-// small popup in the corner
-export default function AchievementPopup({ achievement, onClose }) {
-  // closes itself after 5 seconds, a new achievement gets a new popup and a new timer
+// one popup in the stack in the corner
+export default function AchievementPopup({ achievement, index, onClose }) {
+  // true while the pop-up plays its leaving animation
+  const [leaving, setLeaving] = useState(false);
+
+  // starts leaving after 5 seconds
   useEffect(() => {
-    const timer = setTimeout(onClose, CLOSE_AFTER_MS);
+    const timer = setTimeout(() => setLeaving(true), CLOSE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [onClose]);
+  }, []);
+
+  // it is removed from the stack only when the leaving animation has finished
+  function handleAnimationEnd() {
+    if (leaving) onClose(achievement.achievement);
+  }
 
   return (
-    <div className="achievement-popup" role="status" aria-live="polite">
+    <div
+      className={leaving ? "achievement-popup leaving" : "achievement-popup"}
+      style={leaving ? undefined : { animationDelay: `${index * STAGGER_SECONDS}s` }}
+      onAnimationEnd={handleAnimationEnd}
+      role="status"
+      aria-live="polite"
+    >
       <div>
         <p className="achievement-popup-title">Achievement unlocked</p>
         <p className="achievement-popup-name">{achievement.name}</p>
@@ -19,7 +35,7 @@ export default function AchievementPopup({ achievement, onClose }) {
       <button
         type="button"
         className="achievement-popup-close"
-        onClick={onClose}
+        onClick={() => setLeaving(true)}
         aria-label="Close"
       >
         ✕
