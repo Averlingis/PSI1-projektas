@@ -55,6 +55,7 @@ builder.Services.AddOpenTelemetry()
         metrics.AddAspNetCoreInstrumentation();
         metrics.AddHttpClientInstrumentation();
         metrics.AddRuntimeInstrumentation();
+        metrics.AddMeter(AppMetrics.MeterName);
     })
     .WithLogging()
     .UseOtlpExporter();
@@ -105,9 +106,13 @@ builder.Services.AddSingleton<QuizCreationLocks>();
 builder.Services.AddSingleton<ProgressAnalyzer>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<LobbyStore>();
+builder.Services.AddSingleton<AppMetrics>();
 
 //Finalises config and builds obj
 var app = builder.Build();
+
+// created at startup, so lobbies.active is reported before anyone opens a quiz
+app.Services.GetRequiredService<AppMetrics>();
 
 app.UseExceptionHandler();
 

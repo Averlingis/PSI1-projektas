@@ -20,17 +20,20 @@ public class QuizzesController : ControllerBase
     private readonly QuizBuilder _quizBuilder;
     private readonly TimeProvider _timeProvider;
     private readonly QuizCreationLocks _creationLocks;
+    private readonly AppMetrics _metrics;
 
     public QuizzesController(
      AppDbContext db,
      QuizBuilder quizBuilder,
      QuizCreationLocks creationLocks,
-     TimeProvider timeProvider)
+     TimeProvider timeProvider,
+     AppMetrics metrics)
     {
         _db = db;
         _quizBuilder = quizBuilder;
         _creationLocks = creationLocks;
         _timeProvider = timeProvider;
+        _metrics = metrics;
     }
 
     [HttpGet]
@@ -125,15 +128,21 @@ public class QuizzesController : ControllerBase
             return Conflict(new { message = ex.Message });
         }
 
-        if (score.GetFirstUnansweredIndex(quiz.Questions.Count) is null)
+        var isQuizCompleted = score.GetFirstUnansweredIndex(quiz.Questions.Count) is null;
+
+        if (isQuizCompleted)
         {
             var user = await _db.GetCurrentUserAsync(User);
             var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
             user.RecordActivity(today);
         }
 
-
         await _db.SaveChangesAsync();
+
+        if (isQuizCompleted)
+        {
+            _metrics.QuizCompleted();
+        }
 
         return Ok(new AnswerResultResponse(isCorrect, correctOptionText));
     }

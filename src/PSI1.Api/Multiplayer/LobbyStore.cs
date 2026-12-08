@@ -21,6 +21,8 @@ public class LobbyStore
         _timeProvider = timeProvider;
     }
 
+    public int Count => _lobbies.Count;
+
     public Lobby Create(LobbyPlayer host, LobbyQuiz quiz)
     {
         lock (_createLock)
