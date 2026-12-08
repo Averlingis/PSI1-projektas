@@ -64,15 +64,21 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         var client = CreateClient();
         email ??= $"{Guid.NewGuid():N}@test.com";
-        username ??= Guid.NewGuid().ToString("N")[..12];
         var password = "password123";
 
-        await client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, username, password));
+        await client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, password));
         var response = await client.PostAsJsonAsync("api/auth/login", new LoginRequest(email, password));
         response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!.Token);
+
+        // a username is generated at sign up, so a test that needs a specific one changes it afterwards
+        if (username is not null)
+        {
+            var change = await client.PutAsJsonAsync("api/profile/username", new ChangeUsernameRequest(username));
+            change.EnsureSuccessStatusCode();
+        }
 
         return client;
     }
