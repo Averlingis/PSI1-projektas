@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
@@ -6,10 +7,12 @@ using System.Text.Json.Serialization;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 
 using PSI1.Api.Data;
 using PSI1.Api.DTOs;
 using PSI1.Api.Models;
+using PSI1.Api.Services;
 
 namespace PSI1.Api.Tests.Controllers;
 
@@ -595,6 +598,24 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
 
         Assert.Equal(2, scores.Count);
         Assert.NotEqual(scores[0].UserId, scores[1].UserId);
+    }
+
+    [Fact]
+    public async Task AnswerQuestion_LastQuestion_IncreasesQuizzesCompleted()
+    {
+        var quizId = await CreateTestQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        var meterFactory = _factory.Services.GetRequiredService<IMeterFactory>();
+        using var collector = new MetricCollector<long>(meterFactory, AppMetrics.MeterName, "quizzes.completed");
+
+        for (var index = 0; index <= 2; index++)
+        {
+            var response = await client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/{index}/answer", new AnswerRequest(0));
+            response.EnsureSuccessStatusCode();
+        }
+
+        Assert.Equal(1, Assert.Single(collector.GetMeasurementSnapshot()).Value);
     }
 
     // ---------- GET api/quizzes/{quizId}/score
