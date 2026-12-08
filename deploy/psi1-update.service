@@ -1,14 +1,19 @@
 # Runs deploy/auto-update.sh once. Started by psi1-update.timer.
 [Unit]
 Description=PSI1: deploy new commits on main
-Wants=network-online.target # soft dependency
-After=network-online.target docker.service # order
-Requires=docker.service # hard dependency 
+Wants=network-online.target 
+# soft dependency
+After=network-online.target docker.service 
+# order
+Requires=docker.service 
+# hard dependency 
 
 [Service]
-Type=oneshot # prevents systemd from launching a second instance while one is still running
+Type=oneshot 
+# prevents systemd from launching a second instance while one is still running
 # the owner of the checkout; must be in the "docker" group
-User=deploy # runs the process as the Linux user deploy
+User=deploy 
+# runs the process as the Linux user deploy
 WorkingDirectory=/opt/psi1
 ExecStart=/opt/psi1/deploy/auto-update.sh
 # a first build without cache can take several minutes
