@@ -49,6 +49,32 @@ public class Lobby
         }
     }
 
+    // removes the player with this user id, if they are in the lobby
+    public void RemovePlayer(int userId)
+    {
+        lock (_lock)
+        {
+            Players.RemoveAll(p => p.UserId == userId);
+        }
+    }
+
+    public bool HasPlayer(int userId)
+    {
+        lock (_lock)
+        {
+            return Players.Any(p => p.UserId == userId);
+        }
+    }
+
+    // a copy of the players, so the list can be read while others join or leave
+    public List<LobbyPlayer> GetPlayers()
+    {
+        lock (_lock)
+        {
+            return [.. Players];
+        }
+    }
+
     // starts the game, after that nobody can join
     public void Start()
     {
