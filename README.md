@@ -61,6 +61,84 @@ To open Grafana:
 
 On a server, Grafana's port is reachable only from the server itself, so it isn't exposed to the internet.
 
+# Deployment
+
+The app runs on our server with Docker Compose and is reachable on our domain through a Cloudflare Tunnel.
+
+## How it works
+
+```
+browser ──HTTPS──> Cloudflare ──tunnel (outbound from server)──> tunnel container
+                                                                    ├─> api:8080      (app + /hubs, /health)
+                                                                    └─> grafana:3000  (Grafana login)
+api ──SQL──> db:5432          api ──OTLP──> grafana:4317 (traces, metrics, logs)
+```
+
+- **No ports are open on the server.** `cloudflared` opens an outbound connection to Cloudflare, and Cloudflare sends requests back through it. Containers reach each other by service name on the internal compose network.
+- **HTTPS ends at Cloudflare.** Cloudflare handles the certificate. The tunnel talks plain HTTP to the containers. The API trusts `X-Forwarded-*` headers (`ASPNETCORE_FORWARDEDHEADERS_ENABLED` in the `Dockerfile`), so it knows the original request was HTTPS.
+- **The API serves the React client**, so the app and the API share one hostname and no CORS is needed.
+- **Data survives redeploys** in three volumes: `db-data` (Postgres), `uploads` (profile pictures), `grafana-data` (Grafana, Tempo, Loki, Prometheus).
+- **Migrations** are applied by the API when it starts.
+
+| Service   | Image                          | Purpose                                     |
+|-----------|--------------------------------|---------------------------------------------|
+| `db`      | `postgres:15-alpine`           | database; `api` waits until it is healthy   |
+| `api`     | built from `Dockerfile`        | ASP.NET API + React client                  |
+| `grafana` | `grafana/otel-lgtm`            | receives telemetry, Grafana UI with login   |
+| `tunnel`  | `cloudflare/cloudflared`       | connects the domain to `api` and `grafana`  |
+
+## Cloudflare setup (once)
+
+1. The domain is added to Cloudflare (nameservers point to Cloudflare).
+2. Zero Trust → Networks → Tunnels → **Create a tunnel** → type *Cloudflared*. Copy the token from the install command into `TUNNEL_TOKEN` in `deploy/.env`. Skip installing the connector: our `tunnel` container is the connector.
+3. In the tunnel, add two **public hostnames**:
+   - app domain (e.g. `lingora.live`) → `HTTP` → `api:8080`
+   - Grafana (e.g. `grafana.lingora.live`) → `HTTP` → `grafana:3000`
+
+## Server setup (once)
+
+Needs Docker with the compose plugin, `git`, `curl` and `flock` (in `util-linux`).
+
+```bash
+sudo useradd -m -s /bin/bash deploy && sudo usermod -aG docker deploy
+sudo git clone https://github.com/Averlingis/PSI1-projektas.git /opt/psi1
+sudo chown -R deploy:deploy /opt/psi1
+sudo -iu deploy
+cd /opt/psi1
+cp deploy/.env.example deploy/.env && nano deploy/.env   # fill in every value
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+```
+
+Check: the app opens on `https://lingora.live`, `https://lingora.live/health` returns `Healthy`, and Grafana asks for a login (`admin` / `GRAFANA_ADMIN_PASSWORD`). Traces are in Explore → Tempo, service `lingora-api`.
+
+## Automatic updates
+
+`auto-update.sh` runs every minute through a systemd timer:
+
+1. `git fetch` and compare `origin/main` with the commit in `deploy/.deployed-commit`. Same → exit.
+2. `git reset --hard origin/main`, then `docker compose ... up -d --build`. Compose builds first and only then replaces containers, so a failed build leaves the old version running (and the next run tries again).
+3. `docker image prune -f` removes the old, now untagged images.
+4. Polls `lingora.live/health` for up to 1 minute and logs whether the new version is healthy.
+
+`flock` makes sure two runs never overlap, since a build can take longer than a minute.
+
+Install the timer (paths and `User=` in the service assume `/opt/psi1` and user `deploy`):
+
+```bash
+sudo cp /opt/psi1/deploy/psi1-update.service /opt/psi1/deploy/psi1-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now psi1-update.timer
+```
+
+Useful commands:
+
+```bash
+systemctl list-timers psi1-update.timer          # when it runs next
+journalctl -u psi1-update.service -f             # deploy log
+docker compose -f deploy/docker-compose.prod.yml ps
+docker compose -f deploy/docker-compose.prod.yml logs -f api
+```
+
 ## Team
 
 The project is being developed by Software Systems Engineering students at Vilnius University:
