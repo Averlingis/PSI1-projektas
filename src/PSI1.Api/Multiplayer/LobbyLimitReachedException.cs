@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.SignalR;
+
 namespace PSI1.Api.Multiplayer;
 
-public class LobbyLimitReachedException : LobbyException
+// inherits HubException, so SignalR sends this message to the player
+public class LobbyLimitReachedException : HubException
 {
-    public LobbyLimitReachedException(string message = "Too many lobbies right now. Try again later.")
-        : base(message)
+    public LobbyLimitReachedException() : base("Too many lobbies right now. Try again later.")
     {
     }
 }

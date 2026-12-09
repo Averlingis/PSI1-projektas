@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
@@ -11,7 +12,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 
+using PSI1.Api.Data;
 using PSI1.Api.DTOs;
+using PSI1.Api.Models;
 
 using Testcontainers.PostgreSql;
 
@@ -88,6 +91,56 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         using var client = await CreateAuthenticatedClientAsync();
 
         return client.DefaultRequestHeaders.Authorization!.Parameter!;
+    }
+
+    // saves a quiz with 3 questions straight to the database and returns its id
+    public async Task<int> CreateQuizAsync(int? ownerId = null, bool isPublic = true)
+    {
+        var questions = new List<Question>
+        {
+            new("How do you say 'Mother' in Lithuanian?", new List<AnswerOption>
+            {
+                new("Sesuo", false),
+                new("Mama", true),
+                new("Močiutė", false)
+            }),
+            new("What does 'Brolis' mean in English?", new List<AnswerOption>
+            {
+                new("Father", false),
+                new("Brother", true),
+                new("Uncle", false)
+            }),
+            new("How do you say 'Grandmother' in Lithuanian?", new List<AnswerOption>
+            {
+                new("Močiutė", true),
+                new("Teta", false),
+                new("Dukra", false)
+            })
+        };
+
+        var quiz = new Quiz(
+            "Family Vocabulary",
+            Category.Family,
+            Language.Lithuanian,
+            questions,
+            ownerId: ownerId,
+            isPublic: isPublic
+        );
+
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        db.Quizzes.Add(quiz);
+        await db.SaveChangesAsync();
+
+        return quiz.Id;
+    }
+
+    // the user id is the "sub" claim of the client's token
+    public static int GetUserId(HttpClient client)
+    {
+        var token = client.DefaultRequestHeaders.Authorization!.Parameter;
+        return int.Parse(new JwtSecurityTokenHandler().ReadJwtToken(token).Subject);
     }
 
     // a SignalR connection to the test server. The token goes in the URL, like the browser sends it.
