@@ -36,7 +36,7 @@ main() {
     fi
     # read APP_URL
     local app_url
-    app_url="$(grep -E '^APP_URL=' "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '"'"'" | sed 's:/*$::')"
+    app_url="$(grep -E '^APP_URL=' "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '"'"'" | sed 's:/*$::' || true)"
     if [[ -z "$app_url" ]]; then
         log "ERROR: APP_URL is not set in $ENV_FILE."
         exit 1
