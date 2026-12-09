@@ -1,0 +1,8 @@
+# tells Grafana to load our dashboards from the mounted folder
+apiVersion: 1
+providers:
+  - name: Lingora
+    folder: Lingora
+    type: file
+    options:
+      path: /otel-lgtm/grafana/conf/provisioning/dashboards/custom

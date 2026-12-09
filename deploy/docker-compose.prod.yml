@@ -50,6 +50,9 @@ services:
     volumes:
       # Grafana, Tempo, Loki and Prometheus all keep their data under /data
       - grafana-data:/data
+      # our dashboards from deploy/grafana/dashboards and the file that tells Grafana to load them
+      - ./grafana/dashboards.yml:/otel-lgtm/grafana/conf/provisioning/dashboards/custom.yaml:ro
+      - ./grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro
     restart: unless-stopped
 
   tunnel:

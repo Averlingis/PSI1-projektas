@@ -38,11 +38,14 @@ services:
 
   lgtm:
     image: grafana/otel-lgtm
-    environment: 
+    environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
-    ports: 
+    ports:
       - "127.0.0.1:3000:3000"
+    volumes:
+      - ./deploy/grafana/dashboards.yml:/otel-lgtm/grafana/conf/provisioning/dashboards/custom.yaml:ro
+      - ./deploy/grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro
     restart: unless-stopped
 
 volumes:
