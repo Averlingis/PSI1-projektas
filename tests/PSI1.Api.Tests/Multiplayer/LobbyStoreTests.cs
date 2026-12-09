@@ -163,4 +163,85 @@ public class LobbyStoreTests
 
         Assert.Null(_store.Get(lobby.Code));
     }
+    [Fact]
+    public void Join_ValidCode_AddsPlayer()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        var joined = _store.Join(lobby.Code, Player(2));
+
+        Assert.Same(lobby, joined);
+        Assert.Equal(new[] { Player(1), Player(2) }, lobby.Players);
+    }
+
+    [Fact]
+    public void Join_LowerCaseCode_AddsPlayer()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        _store.Join(lobby.Code.ToLowerInvariant(), Player(2));
+
+        Assert.Equal(2, lobby.Players.Count);
+    }
+
+    [Fact]
+    public void Join_UnknownCode_Throws()
+    {
+        Assert.Throws<LobbyNotFoundException>(() => _store.Join("ABCDEF", Player(1)));
+    }
+
+    [Fact]
+    public void Join_StartedGame_Throws()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+        lobby.Start();
+
+        Assert.Throws<GameAlreadyStartedException>(() => _store.Join(lobby.Code, Player(2)));
+        Assert.Single(lobby.Players);
+    }
+
+    [Fact]
+    public void Join_FullLobby_Throws()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+        for (var userId = 2; userId <= Lobby.MaxPlayers; userId++)
+        {
+            _store.Join(lobby.Code, Player(userId));
+        }
+
+        Assert.Throws<LobbyFullException>(() => _store.Join(lobby.Code, Player(Lobby.MaxPlayers + 1)));
+        Assert.Equal(Lobby.MaxPlayers, lobby.Players.Count);
+    }
+
+    [Fact]
+    public void Join_SamePlayerTwice_AddsOnce()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        _store.Join(lobby.Code, Player(2));
+        _store.Join(lobby.Code, Player(2));
+
+        Assert.Equal(2, lobby.Players.Count);
+    }
+
+    [Fact]
+    public void Join_ManyAtTheSameTime_KeepsMaxPlayers()
+    {
+        var lobby = _store.Create(Player(1), Quiz);
+
+        Parallel.For(2, Lobby.MaxPlayers * 3, userId =>
+        {
+            try
+            {
+                _store.Join(lobby.Code, Player(userId));
+            }
+            catch (LobbyFullException)
+            {
+                // expected for the players over the limit
+            }
+        });
+
+        Assert.Equal(Lobby.MaxPlayers, lobby.Players.Count);
+        Assert.Equal(lobby.Players.Count, lobby.Players.Select(p => p.UserId).Distinct().Count());
+    }
 }

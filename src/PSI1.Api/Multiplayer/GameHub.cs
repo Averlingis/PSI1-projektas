@@ -23,11 +23,11 @@ public class GameHub : Hub
     // creates a lobby for a quiz the caller can use and returns its join code
     public async Task<string> CreateLobby(int quizId)
     {
-        var user = await _db.GetCurrentUserAsync(Context.User!);
+        var player = await CreatePlayerAsync();
 
         var quiz = await _db.Quizzes
             .AsNoTracking()
-            .AccessibleBy(user.Id)
+            .AccessibleBy(player.UserId)
             .Where(q => q.Id == quizId)
             .Select(q => new LobbyQuiz(q.Id, q.Title, EF.Property<ICollection<Question>>(q, "questions").Count, q.Language, q.Category))
             .FirstOrDefaultAsync();
@@ -37,12 +37,31 @@ public class GameHub : Hub
             throw new QuizNotFoundException();
         }
 
-        var host = new LobbyPlayer(user.Id, user.Username, Context.ConnectionId);
-
-        var lobby = _lobbyStore.Create(host, quiz);
+        var lobby = _lobbyStore.Create(player, quiz);
 
         await Groups.AddToGroupAsync(Context.ConnectionId, lobby.Code);
 
         return lobby.Code;
+    }
+
+    // joins an existing lobby by its code and returns the lobby's quiz
+    public async Task<LobbyQuiz> JoinLobby(string code)
+    {
+        var player = await CreatePlayerAsync();
+
+        var lobby = _lobbyStore.Join(code, player);
+
+        // the group is named after the lobby's own code, so a lower-case code joins the same group
+        await Groups.AddToGroupAsync(Context.ConnectionId, lobby.Code);
+
+        return lobby.Quiz;
+    }
+
+    // the caller as a player: the username is read from the DB, because it can be changed
+    private async Task<LobbyPlayer> CreatePlayerAsync()
+    {
+        var user = await _db.GetCurrentUserAsync(Context.User!);
+
+        return new LobbyPlayer(user.Id, user.Username, Context.ConnectionId);
     }
 }

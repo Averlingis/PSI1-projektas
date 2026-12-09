@@ -60,4 +60,90 @@ public class GameHubTests : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.Unauthorized, exception.StatusCode);
     }
+    private LobbyStore Store => _factory.Services.GetRequiredService<LobbyStore>();
+
+    // a connection for a new user; it must stay open while the test runs
+    private async Task<HubConnection> ConnectAsync()
+    {
+        var connection = _factory.CreateHubConnection(await _factory.CreateTokenAsync());
+        await connection.StartAsync();
+
+        return connection;
+    }
+
+    private async Task<string> CreateLobbyAsync(HubConnection host)
+    {
+        return await host.InvokeAsync<string>("CreateLobby", await _factory.CreateQuizAsync());
+    }
+
+    [Fact]
+    public async Task JoinLobby_ValidCode_ReturnsQuizAndAddsPlayer()
+    {
+        await using var host = await ConnectAsync();
+        var code = await CreateLobbyAsync(host);
+        await using var player = await ConnectAsync();
+
+        var quiz = await player.InvokeAsync<LobbyQuiz>("JoinLobby", code);
+
+        Assert.Equal("Family Vocabulary", quiz.Title);
+        Assert.Equal(3, quiz.QuestionCount);
+        Assert.Equal(2, Store.Get(code)!.Players.Count);
+    }
+
+    [Fact]
+    public async Task JoinLobby_UnknownCode_IsRejected()
+    {
+        await using var player = await ConnectAsync();
+
+        // codes never contain "0", so this code can't exist
+        var exception = await Assert.ThrowsAsync<HubException>(
+            () => player.InvokeAsync<LobbyQuiz>("JoinLobby", "000000"));
+
+        Assert.Contains("Lobby not found.", exception.Message);
+    }
+
+    [Fact]
+    public async Task JoinLobby_StartedGame_IsRejected()
+    {
+        await using var host = await ConnectAsync();
+        var code = await CreateLobbyAsync(host);
+        Store.Get(code)!.Start();
+        await using var player = await ConnectAsync();
+
+        var exception = await Assert.ThrowsAsync<HubException>(
+            () => player.InvokeAsync<LobbyQuiz>("JoinLobby", code));
+
+        Assert.Contains("The game has already started.", exception.Message);
+    }
+
+    [Fact]
+    public async Task JoinLobby_FullLobby_IsRejected()
+    {
+        await using var host = await ConnectAsync();
+        var code = await CreateLobbyAsync(host);
+        // fills the rest of the lobby directly, negative ids never belong to a real user
+        for (var i = 1; i < Lobby.MaxPlayers; i++)
+        {
+            Store.Join(code, new LobbyPlayer(-i, $"player{i}", $"connection{i}"));
+        }
+        await using var player = await ConnectAsync();
+
+        var exception = await Assert.ThrowsAsync<HubException>(
+            () => player.InvokeAsync<LobbyQuiz>("JoinLobby", code));
+
+        Assert.Contains("The lobby is full.", exception.Message);
+    }
+
+    [Fact]
+    public async Task JoinLobby_Twice_AddsPlayerOnce()
+    {
+        await using var host = await ConnectAsync();
+        var code = await CreateLobbyAsync(host);
+        await using var player = await ConnectAsync();
+
+        await player.InvokeAsync<LobbyQuiz>("JoinLobby", code);
+        await player.InvokeAsync<LobbyQuiz>("JoinLobby", code);
+
+        Assert.Equal(2, Store.Get(code)!.Players.Count);
+    }
 }
