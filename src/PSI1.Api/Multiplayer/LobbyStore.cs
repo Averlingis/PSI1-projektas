@@ -59,6 +59,16 @@ public class LobbyStore
         return _lobbies.TryGetValue(code, out var lobby) ? lobby : null;
     }
 
+    // adds a player to an existing lobby and returns the lobby
+    public Lobby Join(string code, LobbyPlayer player)
+    {
+        var lobby = Get(code) ?? throw new LobbyNotFoundException();
+
+        lobby.AddPlayer(player);
+
+        return lobby;
+    }
+
     public void Remove(string code)
     {
         _lobbies.TryRemove(code, out _);
