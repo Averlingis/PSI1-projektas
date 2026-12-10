@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using PSI1.Api.Data;
+using PSI1.Api.DTOs;
 using PSI1.Api.Models;
 
 namespace PSI1.Api.Services;

@@ -184,4 +184,50 @@ public class AchievementTests : IClassFixture<ApiFactory>
         Assert.Equal(Achievement.FirstSteps, saved.Achievement);
         Assert.Equal(_factory.Time.GetUtcNow(), saved.UnlockedAt, TimeSpan.FromSeconds(1));
     }
+
+    [Fact]
+    public async Task CompleteQuizzes_ThreeDaysInARow_UnlocksOnFire()
+    {
+        var quiz1 = await CreateTestQuizAsync();
+        var quiz2 = await CreateTestQuizAsync();
+        var quiz3 = await CreateTestQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        await AnswerAllAsync(client, quiz1, [0, 1, 0]);
+        _factory.Time.Advance(TimeSpan.FromDays(1));
+        var day2 = await AnswerAllAsync(client, quiz2, [0, 1, 0]);
+        _factory.Time.Advance(TimeSpan.FromDays(1));
+        var day3 = await AnswerAllAsync(client, quiz3, [0, 1, 0]);
+
+        Assert.DoesNotContain(day2.NewAchievements, a => a.Achievement == Achievement.OnFire);
+        Assert.Contains(day3.NewAchievements, a => a.Achievement == Achievement.OnFire);
+    }
+
+    [Fact]
+    public async Task CompleteTwoQuizzes_AtTheSameMoment_SavesAchievementOnce()
+    {
+        var quiz1 = await CreateTestQuizAsync();
+        var quiz2 = await CreateTestQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        // answers all but the last question of both quizzes
+        foreach (var quizId in new[] { quiz1, quiz2 })
+        {
+            for (var index = 0; index < 2; index++)
+            {
+                var response = await client.PostAsJsonAsync(
+                    $"api/quizzes/{quizId}/questions/{index}/answer", new AnswerRequest(0));
+                response.EnsureSuccessStatusCode();
+            }
+        }
+
+        // the last answers of both quizzes are sent at the same moment
+        var responses = await Task.WhenAll(
+            client.PostAsJsonAsync($"api/quizzes/{quiz1}/questions/2/answer", new AnswerRequest(0)),
+            client.PostAsJsonAsync($"api/quizzes/{quiz2}/questions/2/answer", new AnswerRequest(0)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var saved = await GetSavedAsync(GetUserId(client));
+        Assert.Single(saved, a => a.Achievement == Achievement.FirstSteps);
+    }
 }
