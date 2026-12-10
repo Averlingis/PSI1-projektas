@@ -69,6 +69,12 @@ public class LobbyStore
         return lobby;
     }
 
+    // the lobby the user is in, or null
+    public Lobby? FindByPlayer(int userId)
+    {
+        return _lobbies.Values.FirstOrDefault(lobby => lobby.HasPlayer(userId));
+    }
+
     public void Remove(string code)
     {
         _lobbies.TryRemove(code, out _);

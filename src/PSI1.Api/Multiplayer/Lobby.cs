@@ -5,14 +5,14 @@ public class Lobby
 {
     public const int MaxPlayers = 10;
 
-    // several players can join at the same time and List isn't safe,
-    // so Players and Status are changed only under this lock
+    // several players can join and leave at the same time and List isn't safe,
+    // so the players and the status are read and changed only under this lock
     private readonly Lock _lock = new();
+    private readonly List<LobbyPlayer> _players = [];
 
     public string Code { get; }
     public LobbyQuiz Quiz { get; }
     public int HostUserId { get; private set; }
-    public List<LobbyPlayer> Players { get; } = [];
     public LobbyStatus Status { get; private set; } = LobbyStatus.Waiting;
     public DateTimeOffset CreatedAt { get; }
 
@@ -21,11 +21,12 @@ public class Lobby
         Code = code;
         Quiz = quiz;
         HostUserId = host.UserId;
-        Players.Add(host);
+        _players.Add(host);
         CreatedAt = createdAt;
     }
 
-    // adds a player while the game hasn't started and there is room
+    // adds a player while the game hasn't started and there is room;
+    // a player who is already in the lobby isn't added twice
     public void AddPlayer(LobbyPlayer player)
     {
         lock (_lock)
@@ -35,17 +36,43 @@ public class Lobby
                 throw new GameAlreadyStartedException();
             }
 
-            if (Players.Any(p => p.UserId == player.UserId))
+            if (_players.Any(p => p.UserId == player.UserId))
             {
                 return;
             }
 
-            if (Players.Count >= MaxPlayers)
+            if (_players.Count >= MaxPlayers)
             {
                 throw new LobbyFullException();
             }
 
-            Players.Add(player);
+            _players.Add(player);
+        }
+    }
+
+    // removes the player with this user id, if they are in the lobby
+    public void RemovePlayer(int userId)
+    {
+        lock (_lock)
+        {
+            _players.RemoveAll(p => p.UserId == userId);
+        }
+    }
+
+    public bool HasPlayer(int userId)
+    {
+        lock (_lock)
+        {
+            return _players.Any(p => p.UserId == userId);
+        }
+    }
+
+    // a copy of the players, so the list can be read while others join or leave
+    public List<LobbyPlayer> GetPlayers()
+    {
+        lock (_lock)
+        {
+            return [.. _players];
         }
     }
 
