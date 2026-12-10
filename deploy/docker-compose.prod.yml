@@ -47,12 +47,18 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in deploy/.env}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # links in alert messages point here instead of localhost
+      GF_SERVER_ROOT_URL: ${GRAFANA_URL:?set GRAFANA_URL in deploy/.env}
+      # read by grafana/alerting/contact-points.yml
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:?set DISCORD_WEBHOOK_URL in deploy/.env}
     volumes:
       # Grafana, Tempo, Loki and Prometheus all keep their data under /data
       - grafana-data:/data
       # our dashboards from deploy/grafana/dashboards and the file that tells Grafana to load them
       - ./grafana/dashboards.yml:/otel-lgtm/grafana/conf/provisioning/dashboards/custom.yaml:ro
       - ./grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro
+      # alert rules and the Discord contact point
+      - ./grafana/alerting:/otel-lgtm/grafana/conf/provisioning/alerting:ro
     restart: unless-stopped
 
   tunnel:
