@@ -41,7 +41,7 @@ public class LobbyStoreTests
 
         var lobby = _store.Create(host, Quiz);
 
-        Assert.Equal(host, Assert.Single(lobby.Players));
+        Assert.Equal(host, Assert.Single(lobby.GetPlayers()));
         Assert.Equal(host.UserId, lobby.HostUserId);
     }
 
@@ -171,7 +171,7 @@ public class LobbyStoreTests
         var joined = _store.Join(lobby.Code, Player(2));
 
         Assert.Same(lobby, joined);
-        Assert.Equal(new[] { Player(1), Player(2) }, lobby.Players);
+        Assert.Equal(new[] { Player(1), Player(2) }, lobby.GetPlayers());
     }
 
     [Fact]
@@ -181,7 +181,7 @@ public class LobbyStoreTests
 
         _store.Join(lobby.Code.ToLowerInvariant(), Player(2));
 
-        Assert.Equal(2, lobby.Players.Count);
+        Assert.Equal(2, lobby.GetPlayers().Count);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class LobbyStoreTests
         lobby.Start();
 
         Assert.Throws<GameAlreadyStartedException>(() => _store.Join(lobby.Code, Player(2)));
-        Assert.Single(lobby.Players);
+        Assert.Single(lobby.GetPlayers());
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public class LobbyStoreTests
         }
 
         Assert.Throws<LobbyFullException>(() => _store.Join(lobby.Code, Player(Lobby.MaxPlayers + 1)));
-        Assert.Equal(Lobby.MaxPlayers, lobby.Players.Count);
+        Assert.Equal(Lobby.MaxPlayers, lobby.GetPlayers().Count);
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public class LobbyStoreTests
         _store.Join(lobby.Code, Player(2));
         _store.Join(lobby.Code, Player(2));
 
-        Assert.Equal(2, lobby.Players.Count);
+        Assert.Equal(2, lobby.GetPlayers().Count);
     }
 
     [Fact]
@@ -241,7 +241,7 @@ public class LobbyStoreTests
             }
         });
 
-        Assert.Equal(Lobby.MaxPlayers, lobby.Players.Count);
-        Assert.Equal(lobby.Players.Count, lobby.Players.Select(p => p.UserId).Distinct().Count());
+        Assert.Equal(Lobby.MaxPlayers, lobby.GetPlayers().Count);
+        Assert.Equal(lobby.GetPlayers().Count, lobby.GetPlayers().Select(p => p.UserId).Distinct().Count());
     }
 }

@@ -37,7 +37,15 @@ public class GameHub : Hub
             throw new QuizNotFoundException();
         }
 
+        // a user is in one lobby at a time; the old one is left only after the new one exists
+        var oldLobby = _lobbyStore.FindByPlayer(player.UserId);
+
         var lobby = _lobbyStore.Create(player, quiz);
+
+        if (oldLobby is not null)
+        {
+            await LeaveAsync(oldLobby, player.UserId);
+        }
 
         await Groups.AddToGroupAsync(Context.ConnectionId, lobby.Code);
         await SendPlayersUpdatedAsync(lobby);
@@ -50,9 +58,18 @@ public class GameHub : Hub
     {
         var player = await CreatePlayerAsync();
 
+        // a user is in one lobby at a time, the old one is left only after the join worked,
+        // so a wrong code or a full lobby doesn't throw the player out of their current lobby
+        var oldLobby = _lobbyStore.FindByPlayer(player.UserId);
+
         var lobby = _lobbyStore.Join(code, player);
 
-        // the group is named after the lobby's own code, so a lower-case code joins the same group
+        if (oldLobby is not null && oldLobby != lobby)
+        {
+            await LeaveAsync(oldLobby, player.UserId);
+        }
+
+        // the group is named after the lobby's own code so a lowercase code joins the same group
         await Groups.AddToGroupAsync(Context.ConnectionId, lobby.Code);
         await SendPlayersUpdatedAsync(lobby);
 
@@ -65,15 +82,18 @@ public class GameHub : Hub
         var userId = Context.User!.GetUserId();
 
         var lobby = _lobbyStore.FindByPlayer(userId);
-        if (lobby is null)
+        if (lobby is not null)
         {
-            // not in a lobby, so there is nothing to leave
-            return;
+            await LeaveAsync(lobby, userId);
         }
+    }
 
+    // removes the player from the lobby and its group, then sends the others the new list
+    // the connection is removed from the group first, so only the others get the update
+    private async Task LeaveAsync(Lobby lobby, int userId)
+    {
         lobby.RemovePlayer(userId);
 
-        // removed from the group first, so only the others get the update
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, lobby.Code);
         await SendPlayersUpdatedAsync(lobby);
     }

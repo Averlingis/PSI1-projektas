@@ -88,7 +88,7 @@ public class GameHubTests : IClassFixture<ApiFactory>
 
         Assert.Equal("Family Vocabulary", quiz.Title);
         Assert.Equal(3, quiz.QuestionCount);
-        Assert.Equal(2, Store.Get(code)!.Players.Count);
+        Assert.Equal(2, Store.Get(code)!.GetPlayers().Count);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class GameHubTests : IClassFixture<ApiFactory>
         await player.InvokeAsync<LobbyQuiz>("JoinLobby", code);
         await player.InvokeAsync<LobbyQuiz>("JoinLobby", code);
 
-        Assert.Equal(2, Store.Get(code)!.Players.Count);
+        Assert.Equal(2, Store.Get(code)!.GetPlayers().Count);
     }
 
     // collects every PlayersUpdated message the connection receives;
@@ -202,7 +202,7 @@ public class GameHubTests : IClassFixture<ApiFactory>
 
         var afterLeave = await NextUpdateAsync(updates);
         Assert.True(Assert.Single(afterLeave).IsHost);
-        Assert.Single(Store.Get(code)!.Players);
+        Assert.Single(Store.Get(code)!.GetPlayers());
     }
 
     [Fact]
@@ -211,5 +211,61 @@ public class GameHubTests : IClassFixture<ApiFactory>
         await using var player = await ConnectAsync();
 
         await player.InvokeAsync("LeaveLobby");
+    }
+
+    [Fact]
+    public async Task JoinLobby_WhileInAnotherLobby_LeavesTheOldOne()
+    {
+        await using var host1 = await ConnectAsync();
+        var updates = ListenForPlayers(host1);
+        var code1 = await CreateLobbyAsync(host1);
+        await using var host2 = await ConnectAsync();
+        var code2 = await CreateLobbyAsync(host2);
+        await using var player = await ConnectAsync();
+        await player.InvokeAsync<LobbyQuiz>("JoinLobby", code1);
+
+        // skips the updates from creating and joining the first lobby
+        await NextUpdateAsync(updates);
+        await NextUpdateAsync(updates);
+
+        await player.InvokeAsync<LobbyQuiz>("JoinLobby", code2);
+
+        var afterMove = await NextUpdateAsync(updates);
+        Assert.True(Assert.Single(afterMove).IsHost);
+        Assert.Single(Store.Get(code1)!.GetPlayers());
+        Assert.Equal(2, Store.Get(code2)!.GetPlayers().Count);
+    }
+
+    [Fact]
+    public async Task CreateLobby_WhileInAnotherLobby_LeavesTheOldOne()
+    {
+        await using var host = await ConnectAsync();
+        var updates = ListenForPlayers(host);
+        var code = await CreateLobbyAsync(host);
+        await using var player = await ConnectAsync();
+        await player.InvokeAsync<LobbyQuiz>("JoinLobby", code);
+
+        // skips the updates from creating and joining
+        await NextUpdateAsync(updates);
+        await NextUpdateAsync(updates);
+
+        await CreateLobbyAsync(player);
+
+        var afterLeave = await NextUpdateAsync(updates);
+        Assert.True(Assert.Single(afterLeave).IsHost);
+        Assert.Single(Store.Get(code)!.GetPlayers());
+    }
+
+    [Fact]
+    public async Task JoinLobby_UnknownCode_StaysInCurrentLobby()
+    {
+        await using var host = await ConnectAsync();
+        var code = await CreateLobbyAsync(host);
+        await using var player = await ConnectAsync();
+        await player.InvokeAsync<LobbyQuiz>("JoinLobby", code);
+
+        await Assert.ThrowsAsync<HubException>(() => player.InvokeAsync<LobbyQuiz>("JoinLobby", "000000"));
+
+        Assert.Equal(2, Store.Get(code)!.GetPlayers().Count);
     }
 }
