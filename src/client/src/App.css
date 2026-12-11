@@ -629,12 +629,51 @@ body {
 }
 
 /* ---- achievement pop-up ---- */
-/* fixed in the corner without an overlay, so the rest of the app stays usable */
-.achievement-popup {
+
+.achievement-popup p {
+  margin: 0;
+}
+
+.achievement-popup-title {
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.achievement-popup-name {
+  font-weight: 600;
+}
+
+.achievement-popup-close {
+  margin-left: auto;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+/* ---- log out ---- */
+.avatar-menu button.avatar-menu-logout {
+  color: var(--error);
+}
+
+/* ---- achievement pop-ups ---- */
+
+.achievement-popups {
   position: fixed;
   right: 24px;
   bottom: 24px;
   z-index: 1000;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.achievement-popup {
+  position: static;
   display: flex;
   align-items: flex-start;
   gap: 16px;
@@ -644,6 +683,29 @@ body {
   border-left: 4px solid var(--accent);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  animation: achievement-popup-in 0.3s ease-out backwards;
+}
+
+.achievement-popup.leaving {
+  animation: achievement-popup-out 0.3s ease-in forwards;
+}
+
+@keyframes achievement-popup-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes achievement-popup-out {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
 }
 
 .achievement-popup p {
@@ -670,7 +732,62 @@ body {
   cursor: pointer;
 }
 
-/* log out shown in red */
-.avatar-menu button.avatar-menu-logout {
-  color: #c62828;
+/* ---- profile achievements ---- */
+.achievements {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.achievements h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.achievement-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.status-card .achievement-item-name {
+  font-weight: 700;
+}
+
+.status-card .achievement-item-requirement {
+  font-size: 0.9rem;
+}
+
+.status-card .achievement-item-status {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.achievement-item.locked {
+  border-color: var(--border);
+  background: var(--paper);
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+
+.status-card .achievement-item.locked .achievement-item-status {
+  color: inherit;
+  font-weight: 400;
 }

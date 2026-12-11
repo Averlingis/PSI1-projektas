@@ -252,3 +252,8 @@ export async function getStreak() {
 export async function getProfile() {
   return authFetch("/api/profile");
 }
+
+// Gets every achievement with the user's unlock date
+export async function getAchievements() {
+  return authFetch("/api/profile/achievements");
+}

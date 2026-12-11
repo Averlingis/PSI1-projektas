@@ -18,6 +18,7 @@ import {
   getQuizProgress,
   getProfile,
   getProfilePicture,
+  getAchievements,
 } from "./api";
 import "./App.css";
 
@@ -63,7 +64,9 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   // the picture is loaded together with the profile, undefined means not preloaded
   const [profilePicture, setProfilePicture] = useState(undefined);
-  // newly unlocked achievements waiting for their pop-up, the first one is shown
+  // every achievement with its unlock date, loaded together with the profile
+  const [achievements, setAchievements] = useState(null);
+  // newly unlocked achievements show up in the corner
   const [achievementQueue, setAchievementQueue] = useState([]);
 
   // once logged in, load the list of languages to choose from
@@ -130,16 +133,15 @@ export default function App() {
     };
   }, [token, step, selectedQuiz, isCreating]);
 
-  // adds new achievements to the end of the queue, so several are shown one after another
+  // adds new achievements to the end of stack, earlier gets pushed up
   function showAchievements(achievements) {
     if (!achievements?.length) return;
     setAchievementQueue((queue) => [...queue, ...achievements]);
   }
 
-  // removes the shown achievement, the next one in the queue appears.
-  // useCallback keeps the same function between renders, so the pop-up's 5 second timer isn't restarted
-  const closeAchievement = useCallback(() => {
-    setAchievementQueue((queue) => queue.slice(1));
+  // removes the shown achievement, other move if more than one
+  const closeAchievement = useCallback((achievement) => {
+    setAchievementQueue((queue) => queue.filter((a) => a.achievement !== achievement));
   }, []);
 
   // called after successful login, saves the jw token
@@ -173,6 +175,7 @@ export default function App() {
     setIsViewingProfile(false);
     setProfile(null);
     setProfilePicture(undefined);
+    setAchievements(null);
     setAchievementQueue([]);
   }
 
@@ -274,16 +277,19 @@ export default function App() {
     setIsResuming(false);
   }
 
-  // loads the profile details and the picture first, so the profile page opens complete
+  // loads the profile details, the picture and the achievements first, so the profile page opens complete
   async function openProfile() {
     try {
-      const [details, picture] = await Promise.all([
+      const [details, picture, achievementList] = await Promise.all([
         getProfile(),
         // without the picture the placeholder is shown, so a failure here doesn't stop the page
         getProfilePicture().catch(() => null),
+        // without the achievements the section shows a message, so a failure here doesn't stop the page
+        getAchievements().catch(() => null),
       ]);
       setProfile(details);
       setProfilePicture(picture);
+      setAchievements(achievementList);
     } catch (err) {
       if (err.message === SESSION_EXPIRED_MESSAGE) {
         handleLogout();
@@ -292,6 +298,7 @@ export default function App() {
       // the page still opens and shows that the details couldn't be loaded
       setProfile(null);
       setProfilePicture(undefined);
+      setAchievements(null);
     }
     setIsViewingProfile(true);
   }
@@ -381,6 +388,7 @@ export default function App() {
             <ProfilePage
               profile={profile}
               picture={profilePicture}
+              achievements={achievements}
               language={selected}
               onPictureChange={setProfilePicture}
               onChangeLanguage={() => setStep("language")}
@@ -437,13 +445,18 @@ export default function App() {
 
         </div>
 
-        {/* outside the card, so it stays in the corner whatever screen is open */}
+        {/* outside the card, so the stack stays in the corner whatever screen is open */}
         {achievementQueue.length > 0 && (
-          <AchievementPopup
-            key={achievementQueue[0].achievement}
-            achievement={achievementQueue[0]}
-            onClose={closeAchievement}
-          />
+          <div className="achievement-popups">
+            {achievementQueue.map((achievement, index) => (
+              <AchievementPopup
+                key={achievement.achievement}
+                achievement={achievement}
+                index={index}
+                onClose={closeAchievement}
+              />
+            ))}
+          </div>
         )}
       </div>
     );
