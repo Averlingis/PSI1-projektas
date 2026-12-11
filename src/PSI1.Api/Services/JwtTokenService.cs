@@ -8,7 +8,7 @@ using PSI1.Api.Models;
 
 namespace PSI1.Api.Services;
 
-// Creates the JWT an user receives after logging in
+// Creates the JWT a user receives after logging in.
 public class JwtTokenService
 {
     private readonly IConfiguration _configuration;
@@ -31,19 +31,18 @@ public class JwtTokenService
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email)
-
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
+        // After an hour the user has to log in again, so a leaked token stops working soon.
         var token = new JwtSecurityToken(
             issuer: _configuration["Jwt:Issuer"],
             audience: _configuration["Jwt:Audience"],
             claims: claims,
             expires: _timeProvider.GetUtcNow().UtcDateTime.AddHours(1),
-            signingCredentials: credentials
-        );
+            signingCredentials: credentials);
 
         return _tokenHandler.WriteToken(token);
     }

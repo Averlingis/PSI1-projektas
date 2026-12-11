@@ -8,7 +8,7 @@ using PSI1.Api.Models;
 
 namespace PSI1.Api.Services;
 
-// Collects the user's numbers from the database and checks them with AchievementChecker
+// Collects the user's numbers from the database, checks them with AchievementChecker
 // and saves the achievements the user doesn't have yet.
 public class AchievementService
 {
@@ -23,7 +23,7 @@ public class AchievementService
         _timeProvider = timeProvider;
     }
 
-    // returns only the achievements unlocked by this call
+    // Returns only the achievements unlocked by this call.
     public async Task<List<AchievementDefinition>> UnlockNewAsync(int userId)
     {
         var stats = await CollectStatsAsync(userId);
@@ -52,7 +52,8 @@ public class AchievementService
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // another request saved these achievements at the same moment; that request reports them, so this one reports nothing
+            // Another request saved these achievements at the same moment. That request reports them, so this one reports nothing.
+            // The unsaved rows are detached, so a later SaveChangesAsync in the same request doesn't try to save them again.
             foreach (var entry in _db.ChangeTracker.Entries<UserAchievement>().Where(e => e.State == EntityState.Added))
             {
                 entry.State = EntityState.Detached;
@@ -68,7 +69,7 @@ public class AchievementService
 
     private async Task<AchievementStats> CollectStatsAsync(int userId)
     {
-        // the user's scores with their answers
+        // The user's scores with their answers.
         var scores = await _db.QuizScores
             .AsNoTracking()
             .Where(s => s.UserId == userId)
@@ -82,11 +83,12 @@ public class AchievementService
             .Select(q => new
             {
                 q.Id,
+                // Questions isn't mapped, so the count goes through the private questions field.
                 QuestionCount = EF.Property<ICollection<Question>>(q, "questions").Count
             })
             .ToDictionaryAsync(q => q.Id, q => q.QuestionCount);
 
-        // a quiz is completed when every question has an answer
+        // A quiz is completed when every question has an answer.
         var completed = scores
             .Where(s => questionCounts.TryGetValue(s.QuizId, out var count)
                 && s.GetFirstUnansweredIndex(count) is null)

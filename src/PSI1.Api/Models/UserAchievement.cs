@@ -9,6 +9,7 @@ public class UserAchievement
     public Achievement Achievement { get; private set; }
     public DateTimeOffset UnlockedAt { get; private set; }
 
+    // Used by EF Core when it loads a row, so loading skips the checks in the public constructor.
     private UserAchievement()
     {
     }
@@ -22,7 +23,7 @@ public class UserAchievement
             throw new ArgumentOutOfRangeException(nameof(achievement), "Unknown achievement.");
         }
 
-        // PostgreSQL stores the time in UTC and the database driver rejects any other offset
+        // PostgreSQL stores the time in UTC and the database driver rejects any other offset.
         if (unlockedAt.Offset != TimeSpan.Zero)
         {
             throw new ArgumentException("Unlock time must be in UTC.", nameof(unlockedAt));

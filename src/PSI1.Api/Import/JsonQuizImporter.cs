@@ -5,9 +5,12 @@ using PSI1.Api.QuizBuilding;
 
 namespace PSI1.Api.Import;
 
+// Reads a quiz from a JSON file and builds it with QuizBuilder. The seed quizzes are loaded with it.
 public class JsonQuizImporter
 {
-    private static readonly JsonSerializerOptions JsonSerializerOptions = new(JsonSerializerDefaults.Web);
+    // Web defaults read camelCase names, the same way the API reads requests.
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     private readonly QuizBuilder _builder;
 
     public JsonQuizImporter(QuizBuilder builder)
@@ -21,7 +24,7 @@ public class JsonQuizImporter
 
         try
         {
-            dto = await JsonSerializer.DeserializeAsync<QuizDto>(stream, JsonSerializerOptions);
+            dto = await JsonSerializer.DeserializeAsync<QuizDto>(stream, JsonOptions);
         }
         catch (JsonException)
         {
@@ -33,6 +36,7 @@ public class JsonQuizImporter
             return new QuizBuildResult(null, [new QuizError(null, "The file does not contain a quiz.")]);
         }
 
+        // Imported quizzes have no owner, so they are public for everyone.
         return _builder.Build(dto);
     }
 }

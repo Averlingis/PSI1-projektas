@@ -1,5 +1,6 @@
 namespace PSI1.Api.Models;
 
+// A struct, because an option is only a value without its own identity. It is saved through AnswerOptionRow.
 public readonly struct AnswerOption
 {
     public const int MaxOptionTextLength = 100;
