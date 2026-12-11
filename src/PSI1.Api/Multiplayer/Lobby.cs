@@ -5,7 +5,7 @@ public class Lobby
 {
     public const int MaxPlayers = 10;
 
-    // Several players can join and leave at the same time, and List isn't safe, 
+    // Several players can join and leave at the same time, and List isn't safe,
     // so the players are read and changed only under this lock.
     // Status is changed under it too, so a player can't join while the game is starting.
     private readonly Lock _lock = new();

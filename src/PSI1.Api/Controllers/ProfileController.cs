@@ -160,14 +160,14 @@ public class ProfileController : ControllerBase
         // The file is streamed, so the whole picture isn't loaded into memory.
         var stream = new FileStream(
             path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 4096, useAsync: true);
-        
+
         // The extension was chosen from the file's bytes on upload, so it tells the real type.
         var contentType = path.EndsWith(".png") ? "image/png" : "image/jpeg";
 
         return File(stream, contentType);
     }
 
-    // The 3 MB request limit stops Kestrel from reading huge bodies at all. 
+    // The 3 MB request limit stops Kestrel from reading huge bodies at all.
     // It is above MaxFileSize, because the request also carries form data.
     [HttpPost("picture")]
     [RequestSizeLimit(3 * 1024 * 1024)]
@@ -199,7 +199,7 @@ public class ProfileController : ControllerBase
         // The upload is copied to disk as a stream, so the whole file isn't held in memory.
         await using (var uploadStream = file.OpenReadStream())
         await using (var fileStream = new FileStream(
-            Path.Combine(_picturesDirectory, filename), 
+            Path.Combine(_picturesDirectory, filename),
             FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true))
         {
             await uploadStream.CopyToAsync(fileStream);
@@ -237,7 +237,7 @@ public class ProfileController : ControllerBase
         {
             return ".jpg";
         }
-        
+
         return null;
     }
 }

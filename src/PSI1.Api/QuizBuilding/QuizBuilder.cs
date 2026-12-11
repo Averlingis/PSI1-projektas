@@ -66,7 +66,7 @@ public class QuizBuilder
                 questions: questions,
                 ownerId: ownerId,
                 isPublic: isPublic);
-                
+
             return new QuizBuildResult(quiz, []);
         }
         catch (ArgumentException ex)

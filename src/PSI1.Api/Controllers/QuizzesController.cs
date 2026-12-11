@@ -362,8 +362,8 @@ public class QuizzesController : ControllerBase
     }
 
     private async Task<ActionResult<List<QuizSummaryResponse>>> GetSummariesAsync(
-        IQueryable<Quiz> query, 
-        Category? category, 
+        IQueryable<Quiz> query,
+        Category? category,
         Language? language)
     {
         // The values come from the query string, so unknown ones are checked here.

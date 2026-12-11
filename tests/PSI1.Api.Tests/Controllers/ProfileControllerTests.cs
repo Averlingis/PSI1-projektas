@@ -493,7 +493,7 @@ public class ProfileControllerTests : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
-    
+
     // ---------- GET api/profile/achievements ----------
 
     // saves an unlocked achievement directly, so the test doesn't depend on the unlock rules

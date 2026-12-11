@@ -32,10 +32,10 @@ public class GameHub : Hub
             .Where(q => q.Id == quizId)
             // Questions isn't mapped, so the count goes through the private questions field.
             .Select(q => new LobbyQuiz(
-                q.Id, 
-                q.Title, 
-                EF.Property<ICollection<Question>>(q, "questions").Count, 
-                q.Language, 
+                q.Id,
+                q.Title,
+                EF.Property<ICollection<Question>>(q, "questions").Count,
+                q.Language,
                 q.Category))
             .FirstOrDefaultAsync();
 

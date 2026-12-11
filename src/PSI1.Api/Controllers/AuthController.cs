@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using PSI1.Api.Data;
-using PSI1.Api.DTOs; 
-using PSI1.Api.Models; 
-using PSI1.Api.Services; 
+using PSI1.Api.DTOs;
+using PSI1.Api.Models;
+using PSI1.Api.Services;
 
 namespace PSI1.Api.Controllers;
 

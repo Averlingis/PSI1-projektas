@@ -10,7 +10,7 @@ public class JsonQuizImporter
 {
     // Web defaults read camelCase names, the same way the API reads requests.
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    
+
     private readonly QuizBuilder _builder;
 
     public JsonQuizImporter(QuizBuilder builder)

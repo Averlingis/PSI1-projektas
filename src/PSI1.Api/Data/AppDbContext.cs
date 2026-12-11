@@ -31,7 +31,7 @@ public class AppDbContext : DbContext
 
             // Questions is computed from questions (ordered by Position), so it isn't mapped.
             b.Ignore(q => q.Questions);
-            
+
             // A question can't exist without its quiz, so deleting a quiz deletes its questions.
             b.HasMany<Question>("questions").WithOne().HasForeignKey("QuizId").IsRequired();
             // Every quiz query loads the questions. Queries that don't need them call IgnoreAutoIncludes().

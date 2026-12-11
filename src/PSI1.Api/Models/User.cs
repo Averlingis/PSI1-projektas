@@ -29,7 +29,7 @@ public class User
 
         LastActivityDate = today;
     }
-    
+
     // A missed day is detected here, when the streak is read, so the stored value is not reset in the database.
     public int GetCurrentStreak(DateOnly today)
     {

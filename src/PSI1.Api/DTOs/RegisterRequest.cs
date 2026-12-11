@@ -8,6 +8,6 @@ public record RegisterRequest(
     string Email,
     [Required]
     [MinLength(8)]
-    [MaxLength(100)] 
+    [MaxLength(100)]
     string Password
 );

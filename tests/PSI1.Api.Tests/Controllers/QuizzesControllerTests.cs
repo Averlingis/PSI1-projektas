@@ -21,7 +21,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     {
         Converters = { new JsonStringEnumConverter() }
     };
-    
+
     // The correct option of each question in ApiFactory.CreateQuizAsync.
     private static readonly int[] CorrectOptions = [1, 1, 0];
 
