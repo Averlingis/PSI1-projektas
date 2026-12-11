@@ -627,3 +627,50 @@ body {
 .home-header + .step-actions {
   justify-content: flex-start;
 }
+
+/* ---- achievement pop-up ---- */
+/* fixed in the corner without an overlay, so the rest of the app stays usable */
+.achievement-popup {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 320px;
+  padding: 12px 16px;
+  background: #fff;
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.achievement-popup p {
+  margin: 0;
+}
+
+.achievement-popup-title {
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.achievement-popup-name {
+  font-weight: 600;
+}
+
+.achievement-popup-close {
+  margin-left: auto;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+/* log out shown in red */
+.avatar-menu button.avatar-menu-logout {
+  color: #c62828;
+}

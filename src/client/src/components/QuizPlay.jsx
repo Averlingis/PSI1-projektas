@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { getQuestion, answerQuestion } from "../api";
 
 // Shows a question at a time with feedback after answer
-export default function QuizPlay({ quiz, initialQuestionIndex = 0, onFinish, onQuit }) {
+export default function QuizPlay({ quiz, initialQuestionIndex = 0, onFinish, onQuit, onAchievements }) {
   const [index, setIndex] = useState(initialQuestionIndex);
   const [question, setQuestion] = useState(null);
   // the option that a user selected, can be changed until submit
@@ -47,6 +47,8 @@ export default function QuizPlay({ quiz, initialQuestionIndex = 0, onFinish, onQ
     try {
       const data = await answerQuestion(quiz.id, index, selectedIndex);
       setResult(data);
+      // filled only after the last question, App shows them in the popup
+      onAchievements?.(data.newAchievements);
     } catch (err) {
       setError(err.message);
     } finally {
