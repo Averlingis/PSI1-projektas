@@ -1183,7 +1183,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var created = await response.Content.ReadFromJsonAsync<QuizSummaryResponse>(Json);
+        var created = (await response.Content.ReadFromJsonAsync<CreateQuizResponse>(Json))?.Quiz;
 
         Assert.NotNull(created);
         Assert.True(created.Id > 0);
@@ -1227,7 +1227,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        var created = await response.Content.ReadFromJsonAsync<QuizSummaryResponse>(Json);
+        var created = (await response.Content.ReadFromJsonAsync<CreateQuizResponse>(Json))?.Quiz;
 
         Assert.NotNull(created);
         Assert.False(created.IsPublic);

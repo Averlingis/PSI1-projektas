@@ -159,7 +159,7 @@ export default function CreateQuizForm({ onBack, onCreated }) {
         { ...quiz, description: quiz.description || undefined },
         isPublic
       );
-      onCreated(created);
+      onCreated(created.quiz);
     } catch (err) {
       setErrors(err.errors ?? [{ location: null, message: err.message }]);
       setSaving(false);
