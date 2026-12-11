@@ -368,6 +368,7 @@ export default function App() {
               language={selected}
               onPictureChange={setProfilePicture}
               onChangeLanguage={() => setStep("language")}
+              onUsernameChange={(username) => setProfile((p) => ({ ...p, username }))}
               onLogout={handleLogout}
               onBack={closeProfile}
             />

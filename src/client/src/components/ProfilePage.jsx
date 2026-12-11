@@ -1,4 +1,5 @@
 import ProfilePicture from "./ProfilePicture";
+import UsernameForm from "./UsernameForm";
 
 // the profile and picture are loaded by App before this page is shown
 export default function ProfilePage({
@@ -6,6 +7,7 @@ export default function ProfilePage({
   picture,
   language,
   onPictureChange,
+  onUsernameChange,
   onChangeLanguage,
   onLogout,
   onBack,
@@ -19,7 +21,7 @@ export default function ProfilePage({
       <div className="quiz-detail-info">
         {profile ? (
           <>
-            <p><strong>Username:</strong> {profile.username}</p>
+            <UsernameForm username={profile.username} onUsernameChange={onUsernameChange} />
             <p><strong>Email:</strong> {profile.email}</p>
           </>
         ) : (
