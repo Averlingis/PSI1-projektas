@@ -6,13 +6,12 @@ using PSI1.Api.Models;
 namespace PSI1.Api.Controllers;
 
 [ApiController]
-[Route("api/categories")]
+[Route("api/[controller]")]
 public class CategoriesController : ControllerBase
 {
-    // Returns all available categories defined in the Category enum.
-    // Left open to anonymous users.
+    // The category names. It has no [Authorize], because the names aren't secret.
     [HttpGet]
-    public IActionResult GetCategories()
+    public ActionResult<List<string>> GetCategories()
     {
         return Ok(EnumValues<Category>.Names());
     }

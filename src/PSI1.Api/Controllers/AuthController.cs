@@ -1,20 +1,16 @@
-using Microsoft.AspNetCore.Mvc; // for features needed to build a web api controller
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-using PSI1.Api.Data; // for AppDbContext
-using PSI1.Api.DTOs; // for RegisterRequest class
-using PSI1.Api.Models; // for User class
-using PSI1.Api.Services; // for JwtTokenService
+using PSI1.Api.Data;
+using PSI1.Api.DTOs; 
+using PSI1.Api.Models; 
+using PSI1.Api.Services; 
 
 namespace PSI1.Api.Controllers;
 
-// Tells asp.net that this class handles API
+// Registration and login. Neither has [Authorize], because the user has no token yet.
 [ApiController]
-
-// URL for end point
 [Route("api/[controller]")]
-
-// Inherits from ControllerBase core class
 public class AuthController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -28,11 +24,10 @@ public class AuthController : ControllerBase
         _usernameGenerator = usernameGenerator;
     }
 
-    // Handles POST req
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
-        // reject duplicate emails instead of silently adding
+        // The unique index would reject a duplicate too, but this check gives a clear 409 message.
         var emailExists = await _db.Users.AnyAsync(u => u.Email.ToLower() == request.Email.ToLower());
         if (emailExists)
         {
@@ -41,16 +36,18 @@ public class AuthController : ControllerBase
 
         var user = new User
         {
-            Email = request.Email.ToLower(), // store emails in lowercase to avoid duplicates
-            // a unique username is generated, the user can change it on the profile page
+            // Emails are saved in lowercase, so the same address in another case is a duplicate.
+            Email = request.Email.ToLower(),
+            // A unique username is generated. The user can change it on the profile page.
             Username = await _usernameGenerator.GenerateAsync(),
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password) // bcrypt hashes the password and generates + embeds a random salt for us
+            // BCrypt adds a random salt and stores it inside the hash.
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
         };
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
-        return StatusCode(201, new { message = "Account created." });
+        return StatusCode(StatusCodes.Status201Created, new { message = "Account created." });
     }
 
     [HttpPost("login")]
@@ -58,13 +55,14 @@ public class AuthController : ControllerBase
     {
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == request.Email.ToLower());
 
-        if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+        // The same message for a wrong email and a wrong password, so nobody can find out which emails are registered.
+        if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
             return Unauthorized(new { message = "Invalid email or password." });
         }
 
         var token = _tokenService.CreateToken(user);
 
-        return Ok(new { Token = token });
+        return Ok(new { token });
     }
 }

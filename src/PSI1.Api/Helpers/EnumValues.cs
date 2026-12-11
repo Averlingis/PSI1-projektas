@@ -4,13 +4,12 @@ namespace PSI1.Api.Helpers;
 // so the same enum code is not written separately for each of them.
 public static class EnumValues<TEnum> where TEnum : struct, Enum
 {
-    // Returns the names of all values as strings.
     public static List<string> Names() =>
         Enum.GetValues<TEnum>()
             .Select(value => value.ToString())
             .ToList();
 
-    // Checks that a value is one of the enum's members.
+    // An enum variable can hold any number, for example (Category)99, so values that come from outside are checked with this.
     public static bool IsDefined(TEnum value) =>
         Enum.IsDefined(value);
 

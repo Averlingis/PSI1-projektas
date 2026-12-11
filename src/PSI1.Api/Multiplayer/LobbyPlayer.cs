@@ -1,6 +1,7 @@
 namespace PSI1.Api.Multiplayer;
 
-// Player in a lobby.
+// A player in a lobby. ConnectionId is the player's SignalR connection, 
+// so it stays on the server and clients get LobbyPlayerResponse instead.
 public record LobbyPlayer(
     int UserId,
     string Username,

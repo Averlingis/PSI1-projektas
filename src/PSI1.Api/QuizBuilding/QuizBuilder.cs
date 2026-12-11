@@ -4,23 +4,25 @@ using PSI1.Api.Models;
 
 namespace PSI1.Api.QuizBuilding;
 
-public class QuizBuilder()
+// Turns a quiz the user sent into a Quiz and collects every error instead of stopping at the first one.
+public class QuizBuilder
 {
     public QuizBuildResult Build(QuizDto dto, int? ownerId = null, bool isPublic = true)
     {
         var errors = new List<QuizError>();
 
-        if (!EnumValues<Category>.TryParse(dto.Category, out Category category))
+        if (!EnumValues<Category>.TryParse(dto.Category, out var category))
         {
             errors.Add(new QuizError(null, $"Unknown or missing category: '{dto.Category}'."));
         }
 
-        if (!EnumValues<Language>.TryParse(dto.Language, out Language language))
+        if (!EnumValues<Language>.TryParse(dto.Language, out var language))
         {
             errors.Add(new QuizError(null, $"Unknown or missing language: '{dto.Language}'."));
         }
 
         var questions = new List<Question>();
+        // A missing list counts as empty, so the Quiz and Question checks report it with their usual message.
         var questionDtos = dto.Questions ?? [];
 
         for (var i = 0; i < questionDtos.Count; i++)
@@ -32,8 +34,10 @@ public class QuizBuilder()
                 continue;
             }
 
+            // The model constructors check the values and throw, so each problem becomes an error with the question's number.
             try
             {
+                // The ! only quiets the compiler. The constructors reject a missing text with a clear message.
                 var options = (questionDto.Options ?? [])
                     .Select(o => o ?? throw new ArgumentException("Options cannot contain null items."))
                     .Select(o => new AnswerOption(o.Text!, o.IsCorrect))
@@ -54,7 +58,15 @@ public class QuizBuilder()
 
         try
         {
-            var quiz = new Quiz(title: dto.Title!, description: dto.Description, category: category, language: language, questions: questions, ownerId: ownerId, isPublic: isPublic);
+            var quiz = new Quiz(
+                title: dto.Title!,
+                description: dto.Description,
+                category: category,
+                language: language,
+                questions: questions,
+                ownerId: ownerId,
+                isPublic: isPublic);
+                
             return new QuizBuildResult(quiz, []);
         }
         catch (ArgumentException ex)

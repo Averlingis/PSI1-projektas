@@ -8,6 +8,7 @@ using PSI1.Api.Models;
 
 namespace PSI1.Api.Multiplayer;
 
+// The multiplayer hub at /hubs/game. A new instance is created for every call, so the lobbies are kept in LobbyStore.
 [Authorize]
 public class GameHub : Hub
 {
@@ -20,7 +21,7 @@ public class GameHub : Hub
         _lobbyStore = lobbyStore;
     }
 
-    // creates a lobby for a quiz the caller can use and returns its join code
+    // Creates a lobby for a quiz the caller can use and returns its join code.
     public async Task<string> CreateLobby(int quizId)
     {
         var player = await CreatePlayerAsync();
@@ -29,7 +30,13 @@ public class GameHub : Hub
             .AsNoTracking()
             .AccessibleBy(player.UserId)
             .Where(q => q.Id == quizId)
-            .Select(q => new LobbyQuiz(q.Id, q.Title, EF.Property<ICollection<Question>>(q, "questions").Count, q.Language, q.Category))
+            // Questions isn't mapped, so the count goes through the private questions field.
+            .Select(q => new LobbyQuiz(
+                q.Id, 
+                q.Title, 
+                EF.Property<ICollection<Question>>(q, "questions").Count, 
+                q.Language, 
+                q.Category))
             .FirstOrDefaultAsync();
 
         if (quiz is null)
@@ -37,7 +44,7 @@ public class GameHub : Hub
             throw new QuizNotFoundException();
         }
 
-        // a user is in one lobby at a time; the old one is left only after the new one exists
+        // A user is in one lobby at a time. The old one is left only after the new one exists.
         var oldLobby = _lobbyStore.FindByPlayer(player.UserId);
 
         var lobby = _lobbyStore.Create(player, quiz);
@@ -53,13 +60,13 @@ public class GameHub : Hub
         return lobby.Code;
     }
 
-    // joins an existing lobby by its code and returns the lobby's quiz
+    // Joins an existing lobby by its code and returns the lobby's quiz.
     public async Task<LobbyQuiz> JoinLobby(string code)
     {
         var player = await CreatePlayerAsync();
 
-        // a user is in one lobby at a time, the old one is left only after the join worked,
-        // so a wrong code or a full lobby doesn't throw the player out of their current lobby
+        // A user is in one lobby at a time. The old one is left only after the join worked,
+        // so a wrong code or a full lobby doesn't throw the player out of their current lobby.
         var oldLobby = _lobbyStore.FindByPlayer(player.UserId);
 
         var lobby = _lobbyStore.Join(code, player);
@@ -69,14 +76,14 @@ public class GameHub : Hub
             await LeaveAsync(oldLobby, player.UserId);
         }
 
-        // the group is named after the lobby's own code so a lowercase code joins the same group
+        // The group is named after the lobby's own code, so a lowercase code joins the same group.
         await Groups.AddToGroupAsync(Context.ConnectionId, lobby.Code);
         await SendPlayersUpdatedAsync(lobby);
 
         return lobby.Quiz;
     }
 
-    // removes the caller from their lobby and tells the others
+    // Removes the caller from their lobby and tells the others.
     public async Task LeaveLobby()
     {
         var userId = Context.User!.GetUserId();
@@ -88,8 +95,8 @@ public class GameHub : Hub
         }
     }
 
-    // removes the player from the lobby and its group, then sends the others the new list
-    // the connection is removed from the group first, so only the others get the update
+    // Removes the player from the lobby and its group, then sends the others the new list.
+    // The connection is removed from the group first, so only the others get the update.
     private async Task LeaveAsync(Lobby lobby, int userId)
     {
         lobby.RemovePlayer(userId);
@@ -98,7 +105,7 @@ public class GameHub : Hub
         await SendPlayersUpdatedAsync(lobby);
     }
 
-    // sends everyone in the lobby's group the current player list
+    // Sends everyone in the lobby's group the current player list.
     private Task SendPlayersUpdatedAsync(Lobby lobby)
     {
         var players = lobby.GetPlayers()
@@ -108,7 +115,7 @@ public class GameHub : Hub
         return Clients.Group(lobby.Code).SendAsync("PlayersUpdated", players);
     }
 
-    // the caller as a player: the username is read from the DB, because it can be changed
+    // The caller as a player. The username is read from the DB, because it can be changed.
     private async Task<LobbyPlayer> CreatePlayerAsync()
     {
         var user = await _db.GetCurrentUserAsync(Context.User!);

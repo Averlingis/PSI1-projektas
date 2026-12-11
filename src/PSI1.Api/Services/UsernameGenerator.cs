@@ -1,12 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 
 using PSI1.Api.Data;
-using PSI1.Api.DTOs;
 
 namespace PSI1.Api.Services;
 
-// Creates a unique username for a new user
-// and the user can change it later on the profile page.
+// Creates a unique username for a new user.
+// The user can change it later on the profile page.
 public class UsernameGenerator
 {
     private const string Prefix = "user-";
@@ -31,11 +30,11 @@ public class UsernameGenerator
             }
         }
 
-        // practically never reached: a random value that is unique for sure
-        return $"{Prefix}{Guid.NewGuid():N}"[..UsernameRules.MaxLength];
+        // Ten taken usernames in a row out of 100 million means something is wrong, so it fails loudly.
+        throw new InvalidOperationException("Could not generate a unique username.");
     }
 
-    // "user-" followed by 8 random digits, 100 million possible usernames
+    // "user-" followed by 8 random digits, so there are 100 million possible usernames. Public for the tests.
     public static string CreateCandidate() =>
         $"{Prefix}{Random.Shared.Next(100_000_000):D8}";
 }

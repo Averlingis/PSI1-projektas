@@ -20,10 +20,8 @@ using PSI1.Api.Multiplayer;
 using PSI1.Api.QuizBuilding;
 using PSI1.Api.Services;
 
-//Creates builder object that is used to configure the app before start
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container for class AuthController to handle HTTP req
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -39,8 +37,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>();
 
-// sends traces, metrics and logs to Grafana over OTLP (the address is in OTEL_EXPORTER_OTLP_ENDPOINT).
-// /health isn't traced, because it is called all the time and would hide the real requests.
+// Sends traces, metrics and logs to Grafana over OTLP. The address is in OTEL_EXPORTER_OTLP_ENDPOINT.
+// Requests to /health aren't traced, because they come all the time and would hide the real requests.
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource.AddService("lingora-api"))
     .WithTracing(tracing =>
@@ -75,7 +73,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
         };
 
-        // browsers can't send headers when opening a WebSocket, so the SignalR client
+        // Browsers can't send headers when opening a WebSocket, so the SignalR client
         // sends the token in the URL. It is accepted there only for hub requests.
         options.Events = new JwtBearerEvents
         {
@@ -93,28 +91,32 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+// Classes that use AppDbContext are scoped like it. The rest keep no per-request state, so they are singletons.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<AppMetrics>();
+
 builder.Services.AddAuthorization();
-builder.Services.AddSingleton<JsonQuizImporter>();
-builder.Services.AddSingleton<QuizBuilder>();
-builder.Services.AddScoped<QuizSeeder>();
 builder.Services.AddExceptionHandler<AuthExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<JwtSecurityTokenHandler>();
 builder.Services.AddSingleton<JwtTokenService>();
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<QuizCreationLocks>();
-builder.Services.AddSingleton<ProgressAnalyzer>();
-builder.Services.AddSignalR();
-builder.Services.AddSingleton<LobbyStore>();
-builder.Services.AddSingleton<AppMetrics>();
-builder.Services.AddSingleton<AchievementChecker>();
 builder.Services.AddScoped<UsernameGenerator>();
+
+builder.Services.AddSingleton<QuizBuilder>();
+builder.Services.AddSingleton<JsonQuizImporter>();
+builder.Services.AddScoped<QuizSeeder>();
+builder.Services.AddSingleton<QuizCreationLocks>();
+
+builder.Services.AddSingleton<ProgressAnalyzer>();
+builder.Services.AddSingleton<AchievementChecker>();
 builder.Services.AddScoped<AchievementService>();
 
-//Finalises config and builds obj
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<LobbyStore>();
+
 var app = builder.Build();
 
-// created at startup, so lobbies.active is reported before anyone opens a quiz
+// Created at startup, so lobbies.active is reported before the first request.
 app.Services.GetRequiredService<AppMetrics>();
 
 app.UseExceptionHandler();
@@ -130,19 +132,19 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// answers whether the API runs and can reach the DB.
+// Answers whether the API runs and can reach the database. auto-update.sh checks it after every deploy.
 app.MapHealthChecks("/health");
 
-// real-time connection for multiplayer
+// The real-time connection for multiplayer.
 app.MapHub<GameHub>("/hubs/game");
 
 using (var scope = app.Services.CreateScope())
 {
-    // a new database (for example in a fresh container) has no tables yet
+    // A new database, for example in a fresh container, has no tables yet.
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
 
-    // Tests do not require seeded quizzes.
+    // Tests start from an empty DB and create only the quizzes they need.
     if (!app.Environment.IsEnvironment("Testing"))
     {
         var seeder = scope.ServiceProvider.GetRequiredService<QuizSeeder>();

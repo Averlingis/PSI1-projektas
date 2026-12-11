@@ -2,7 +2,7 @@ using PSI1.Api.Models;
 
 namespace PSI1.Api.DTOs;
 
-// an achievement with the name and requirement text the user sees
+// An achievement with the name and requirement text the user sees.
 public record AchievementDefinition(
     Achievement Achievement,
     string Name,

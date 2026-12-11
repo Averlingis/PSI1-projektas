@@ -6,8 +6,6 @@ public record ChangeUsernameRequest(
     [Required]
     [MinLength(UsernameRules.MinLength)]
     [MaxLength(UsernameRules.MaxLength)]
-    [RegularExpression(
-        UsernameRules.AllowedCharacters,
-        ErrorMessage = UsernameRules.ErrorMessage)]
+    [RegularExpression(UsernameRules.AllowedCharacters, ErrorMessage = UsernameRules.ErrorMessage)]
     string Username
 );
