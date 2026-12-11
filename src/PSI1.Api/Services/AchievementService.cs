@@ -45,7 +45,21 @@ public class AchievementService
         {
             _db.UserAchievements.Add(new UserAchievement(userId, achievement, now));
         }
-        await _db.SaveChangesAsync();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // another request saved these achievements at the same moment; that request reports them, so this one reports nothing
+            foreach (var entry in _db.ChangeTracker.Entries<UserAchievement>().Where(e => e.State == EntityState.Added))
+            {
+                entry.State = EntityState.Detached;
+            }
+
+            return [];
+        }
 
         return _checker.Definitions
             .Where(d => newOnes.Contains(d.Achievement))
