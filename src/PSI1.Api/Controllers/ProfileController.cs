@@ -126,7 +126,7 @@ public class ProfileController : ControllerBase
 
     // Every achievement with its name, requirement and the date the user unlocked it.
     [HttpGet("achievements")]
-    public async Task<ActionResult<List<AchievementProgressResponse>>> GetAchievements()
+    public async Task<ActionResult<List<AchievementResponse>>> GetAchievements()
     {
         var userId = User.GetUserId();
 
@@ -136,7 +136,7 @@ public class ProfileController : ControllerBase
             .ToDictionaryAsync(a => a.Achievement, a => a.UnlockedAt);
 
         var achievements = _achievementChecker.Definitions
-            .Select(d => new AchievementProgressResponse(
+            .Select(d => new AchievementResponse(
                 d.Achievement,
                 d.Name,
                 d.Requirement,

@@ -506,12 +506,12 @@ public class ProfileControllerTests : IClassFixture<ApiFactory>
         await db.SaveChangesAsync();
     }
 
-    private static async Task<List<AchievementProgressResponse>> GetAchievementsAsync(HttpClient client)
+    private static async Task<List<AchievementResponse>> GetAchievementsAsync(HttpClient client)
     {
         var response = await client.GetAsync("api/profile/achievements");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<List<AchievementProgressResponse>>(Json))!;
+        return (await response.Content.ReadFromJsonAsync<List<AchievementResponse>>(Json))!;
     }
 
     [Fact]
