@@ -387,9 +387,11 @@ dotnet_naming_style.s_camelcase.required_suffix =
 dotnet_naming_style.s_camelcase.word_separator = 
 dotnet_naming_style.s_camelcase.capitalization = camel_case
 
- 
 # ---- Frontend (React / JS / CSS / HTML) ----
 [*.{js,jsx,css,html}]
 indent_style = space
 indent_size = 2
 
+# EF Core generates the migrations, so dotnet format leaves them as they are.
+[src/PSI1.Api/Migrations/*.cs]
+generated_code = true
