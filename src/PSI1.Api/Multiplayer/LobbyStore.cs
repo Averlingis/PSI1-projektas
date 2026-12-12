@@ -9,25 +9,29 @@ public class LobbyStore
 {
     public const int MaxLobbies = 50;
     private const int CodeLength = 6;
+
+    // Without I, O, 0 and 1, which are easy to mix up.
     private const string CodeCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    // codes are compared ignoring case
+    // Codes are compared ignoring case.
     private readonly ConcurrentDictionary<string, Lobby> _lobbies = new(StringComparer.OrdinalIgnoreCase);
     private readonly TimeProvider _timeProvider;
+
+    // Create checks the host's old lobby and the limit and adds the new lobby as one step, so only one Create runs at a time.
     private readonly Lock _createLock = new();
+
+    public int Count => _lobbies.Count;
 
     public LobbyStore(TimeProvider timeProvider)
     {
         _timeProvider = timeProvider;
     }
 
-    public int Count => _lobbies.Count;
-
     public Lobby Create(LobbyPlayer host, LobbyQuiz quiz)
     {
         lock (_createLock)
         {
-            // a user has at most one lobby, so the host's old lobby is removed first.
+            // A user has at most one lobby, so the host's old lobby is removed first.
             var oldLobby = _lobbies.Values.FirstOrDefault(lobby => lobby.HostUserId == host.UserId);
 
             if (oldLobby is not null)
@@ -40,7 +44,7 @@ public class LobbyStore
                 throw new LobbyLimitReachedException();
             }
 
-            // a new code is tried until a free one is found.
+            // A new code is tried until a free one is found. RandomNumberGenerator makes the codes hard to guess.
             while (true)
             {
                 var code = RandomNumberGenerator.GetString(CodeCharacters, CodeLength);
@@ -59,7 +63,7 @@ public class LobbyStore
         return _lobbies.TryGetValue(code, out var lobby) ? lobby : null;
     }
 
-    // adds a player to an existing lobby and returns the lobby
+    // Adds a player to an existing lobby and returns the lobby.
     public Lobby Join(string code, LobbyPlayer player)
     {
         var lobby = Get(code) ?? throw new LobbyNotFoundException();
@@ -69,7 +73,7 @@ public class LobbyStore
         return lobby;
     }
 
-    // the lobby the user is in, or null
+    // The lobby the user is in, or null.
     public Lobby? FindByPlayer(int userId)
     {
         return _lobbies.Values.FirstOrDefault(lobby => lobby.HasPlayer(userId));

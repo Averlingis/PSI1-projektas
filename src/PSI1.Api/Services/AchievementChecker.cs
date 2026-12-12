@@ -12,17 +12,7 @@ public class AchievementChecker
     public const int OnFireStreak = 3;
     public const int WeekWarriorStreak = 7;
 
-    public IReadOnlyList<AchievementDefinition> Definitions { get; } =
-    [
-        new(Achievement.FirstSteps, "First steps", "Complete your first quiz."),
-        new(Achievement.GettingStarted, "Getting started", $"Complete {GettingStartedQuizzes} quizzes."),
-        new(Achievement.Perfect, "Perfect", "Complete a quiz without mistakes."),
-        new(Achievement.OnFire, "On fire", $"Reach a {OnFireStreak} day streak."),
-        new(Achievement.WeekWarrior, "Week warrior", $"Reach a {WeekWarriorStreak} day streak."),
-        new(Achievement.Creator, "Creator", "Create your first quiz.")
-    ];
-
-    // each achievement with the rule that unlocks it
+    // Each achievement with the rule that unlocks it.
     private static readonly List<(Achievement Achievement, Func<AchievementStats, bool> IsMet)> Rules =
     [
         (Achievement.FirstSteps, stats => stats.CompletedQuizzes >= 1),
@@ -33,8 +23,18 @@ public class AchievementChecker
         (Achievement.Creator, stats => stats.CreatedQuizzes >= 1)
     ];
 
-    // every achievement the stats meet, not only new ones;
-    // which ones are new is decided when they are saved
+    public IReadOnlyList<AchievementDefinition> Definitions { get; } =
+    [
+        new(Achievement.FirstSteps, "First steps", "Complete your first quiz."),
+        new(Achievement.GettingStarted, "Getting started", $"Complete {GettingStartedQuizzes} quizzes."),
+        new(Achievement.Perfect, "Perfect", "Complete a quiz without mistakes."),
+        new(Achievement.OnFire, "On fire", $"Reach a {OnFireStreak} day streak."),
+        new(Achievement.WeekWarrior, "Week warrior", $"Reach a {WeekWarriorStreak} day streak."),
+        new(Achievement.Creator, "Creator", "Create your first quiz.")
+    ];
+
+    // Every achievement the stats meet, not only new ones.
+    // Which ones are new is decided when they are saved, in AchievementService.
     public List<Achievement> Check(AchievementStats stats) =>
         Rules
             .Where(rule => rule.IsMet(stats))
