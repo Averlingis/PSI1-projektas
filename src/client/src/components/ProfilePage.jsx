@@ -1,4 +1,5 @@
 import ProfilePicture from "./ProfilePicture";
+import UsernameForm from "./UsernameForm";
 
 // shows the date in the user's format
 function formatDate(isoDate) {
@@ -12,6 +13,7 @@ export default function ProfilePage({
   achievements,
   language,
   onPictureChange,
+  onUsernameChange,
   onChangeLanguage,
   onBack,
 }) {
@@ -24,7 +26,7 @@ export default function ProfilePage({
       <div className="quiz-detail-info">
         {profile ? (
           <>
-            <p><strong>Username:</strong> {profile.username}</p>
+            <UsernameForm username={profile.username} onUsernameChange={onUsernameChange} />
             <p><strong>Email:</strong> {profile.email}</p>
           </>
         ) : (

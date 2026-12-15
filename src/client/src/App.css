@@ -628,30 +628,46 @@ body {
   justify-content: flex-start;
 }
 
-/* ---- achievement pop-up ---- */
-
-.achievement-popup p {
-  margin: 0;
+/* username form on the profile page */
+.username-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.achievement-popup-title {
-  font-size: 0.85rem;
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.achievement-popup-name {
+.username-form label {
   font-weight: 600;
 }
 
-.achievement-popup-close {
-  margin-left: auto;
-  padding: 0 4px;
-  background: none;
-  border: none;
-  color: inherit;
+.username-row {
+  display: flex;
+  gap: 8px;
+}
+
+.username-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
   font-size: 1rem;
-  cursor: pointer;
+}
+
+.username-row input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.status-card .username-row button {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.username-saved {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 /* ---- log out ---- */

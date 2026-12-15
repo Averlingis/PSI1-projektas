@@ -253,6 +253,15 @@ export async function getProfile() {
   return authFetch("/api/profile");
 }
 
+// Changes the current user's username. Returns username as the server saved it in lowercase.
+// A taken username comes back as a 409 with "Username already taken.".
+export async function changeUsername(username) {
+  return authFetch("/api/profile/username", {
+    method: "PUT",
+    body: JSON.stringify({ username }),
+  });
+}
+
 // Gets every achievement with the user's unlock date
 export async function getAchievements() {
   return authFetch("/api/profile/achievements");
