@@ -1,15 +1,20 @@
 import ProfilePicture from "./ProfilePicture";
 import UsernameForm from "./UsernameForm";
 
-// the profile and picture are loaded by App before this page is shown
+// shows the date in the user's format
+function formatDate(isoDate) {
+  return new Date(isoDate).toLocaleDateString();
+}
+
+// the profile, picture and achievements are loaded by App before this page is shown
 export default function ProfilePage({
   profile,
   picture,
+  achievements,
   language,
   onPictureChange,
   onUsernameChange,
   onChangeLanguage,
-  onLogout,
   onBack,
 }) {
   return (
@@ -36,10 +41,30 @@ export default function ProfilePage({
         </button>
       </div>
 
+      <section className="achievements">
+        <h3>Achievements</h3>
+
+        {achievements ? (
+          <ul className="achievement-list">
+            {achievements.map((a) => (
+              <li
+                key={a.achievement}
+                className={a.unlockedAt ? "achievement-item" : "achievement-item locked"}
+              >
+                <p className="achievement-item-name">{a.name}</p>
+                <p className="achievement-item-requirement">{a.requirement}</p>
+                <p className="achievement-item-status">
+                  {a.unlockedAt ? `Unlocked ${formatDate(a.unlockedAt)}` : "Locked"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="auth-error">Could not load your achievements.</p>
+        )}
+      </section>
+
       <div className="profile-actions">
-        <button className="secondary-button" onClick={onLogout}>
-          Log out
-        </button>
         <button className="secondary-button" onClick={onBack}>
           Back
         </button>

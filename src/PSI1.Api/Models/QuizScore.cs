@@ -1,8 +1,9 @@
 namespace PSI1.Api.Models;
 
+// One user's answers to one quiz. The quiz is completed when every question has an answer.
 public class QuizScore
 {
-    private readonly List<QuestionAnswer> answerRows = new();
+    private readonly List<QuestionAnswer> answerRows = [];
 
     public int Id { get; private set; }
     public int UserId { get; private set; }
@@ -10,6 +11,7 @@ public class QuizScore
 
     public IReadOnlyDictionary<int, bool> Answers => answerRows.ToDictionary(a => a.QuestionIndex, a => a.IsCorrect);
 
+    // Used by EF Core when it loads a row, so loading skips the checks in the public constructor.
     private QuizScore()
     {
     }
@@ -35,6 +37,7 @@ public class QuizScore
         answerRows.Add(new QuestionAnswer(questionIndex, isCorrect));
     }
 
+    // The first question without an answer, or null when every question is answered.
     public int? GetFirstUnansweredIndex(int questionCount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(questionCount);
@@ -52,6 +55,8 @@ public class QuizScore
         return null;
     }
 
+    // Answer ids grow over time, so the highest id is the latest answer.
+    // Converting the ids to int? makes Max return null instead of throwing when nothing is answered yet.
     public int? GetLatestAnswerId()
     {
         return answerRows.Select(a => (int?)a.Id).Max();

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import RegisterForm from "./components/RegisterForm";
 import LoginForm from "./components/LoginForm";
 import HeaderAvatar from "./components/HeaderAvatar";
@@ -8,6 +8,7 @@ import QuizDetail from "./components/QuizDetail";
 import CreateQuizForm from "./components/CreateQuizForm";
 import QuizPlay from "./components/QuizPlay";
 import QuizResult from "./components/QuizResult";
+import AchievementPopup from "./components/AchievementPopup";
 import {
   getLanguages,
   getSelectedLanguage,
@@ -17,12 +18,13 @@ import {
   getQuizProgress,
   getProfile,
   getProfilePicture,
+  getAchievements,
 } from "./api";
 import "./App.css";
 
 const SESSION_EXPIRED_MESSAGE = "Your session has expired. Please log in again.";
-// placeholder until the app has a real name
-const APP_NAME = "App name";
+
+const APP_NAME = "Lingora";
 
 export default function App() {
   // tracks which screen the user is on before log in
@@ -62,6 +64,10 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   // the picture is loaded together with the profile, undefined means not preloaded
   const [profilePicture, setProfilePicture] = useState(undefined);
+  // every achievement with its unlock date, loaded together with the profile
+  const [achievements, setAchievements] = useState(null);
+  // newly unlocked achievements show up in the corner
+  const [achievementQueue, setAchievementQueue] = useState([]);
 
   // once logged in, load the list of languages to choose from
   useEffect(() => {
@@ -127,6 +133,17 @@ export default function App() {
     };
   }, [token, step, selectedQuiz, isCreating]);
 
+  // adds new achievements to the end of stack, earlier gets pushed up
+  function showAchievements(achievements) {
+    if (!achievements?.length) return;
+    setAchievementQueue((queue) => [...queue, ...achievements]);
+  }
+
+  // removes the shown achievement, other move if more than one
+  const closeAchievement = useCallback((achievement) => {
+    setAchievementQueue((queue) => queue.filter((a) => a.achievement !== achievement));
+  }, []);
+
   // called after successful login, saves the jw token
   function handleLoginSuccess(newToken) {
     localStorage.setItem("token", newToken);
@@ -158,6 +175,8 @@ export default function App() {
     setIsViewingProfile(false);
     setProfile(null);
     setProfilePicture(undefined);
+    setAchievements(null);
+    setAchievementQueue([]);
   }
 
   // sends the chosen language to the backend, using the saved jw token
@@ -258,16 +277,19 @@ export default function App() {
     setIsResuming(false);
   }
 
-  // loads the profile details and the picture first, so the profile page opens complete
+  // loads the profile details, the picture and the achievements first, so the profile page opens complete
   async function openProfile() {
     try {
-      const [details, picture] = await Promise.all([
+      const [details, picture, achievementList] = await Promise.all([
         getProfile(),
         // without the picture the placeholder is shown, so a failure here doesn't stop the page
         getProfilePicture().catch(() => null),
+        // without the achievements the section shows a message, so a failure here doesn't stop the page
+        getAchievements().catch(() => null),
       ]);
       setProfile(details);
       setProfilePicture(picture);
+      setAchievements(achievementList);
     } catch (err) {
       if (err.message === SESSION_EXPIRED_MESSAGE) {
         handleLogout();
@@ -276,6 +298,7 @@ export default function App() {
       // the page still opens and shows that the details couldn't be loaded
       setProfile(null);
       setProfilePicture(undefined);
+      setAchievements(null);
     }
     setIsViewingProfile(true);
   }
@@ -327,7 +350,7 @@ export default function App() {
             <>
               <div className="home-header">
                 <span className="app-name">{APP_NAME}</span>
-                <HeaderAvatar onEditProfile={openProfile} />
+                <HeaderAvatar onEditProfile={openProfile} onLogout={handleLogout} />
               </div>
 
               {latestInProgress && (
@@ -365,11 +388,11 @@ export default function App() {
             <ProfilePage
               profile={profile}
               picture={profilePicture}
+              achievements={achievements}
               language={selected}
               onPictureChange={setProfilePicture}
               onChangeLanguage={() => setStep("language")}
               onUsernameChange={(username) => setProfile((p) => ({ ...p, username }))}
-              onLogout={handleLogout}
               onBack={closeProfile}
             />
           )}
@@ -377,7 +400,8 @@ export default function App() {
           {step === "ready" && isCreating && (
             <CreateQuizForm
               onBack={() => setIsCreating(false)}
-              onCreated={async (quiz) => {
+              onCreated={async (quiz, newAchievements) => {
+                showAchievements(newAchievements);
                 await openQuizDetail(quiz);
                 setIsCreating(false);
               }}
@@ -398,6 +422,7 @@ export default function App() {
             <QuizPlay
               quiz={selectedQuiz}
               initialQuestionIndex={initialQuestionIndex}
+              onAchievements={showAchievements}
               onQuit={() => {
                 if (isResuming) {
                   setSelectedQuiz(null);
@@ -420,6 +445,20 @@ export default function App() {
           )}
 
         </div>
+
+        {/* outside the card, so the stack stays in the corner whatever screen is open */}
+        {achievementQueue.length > 0 && (
+          <div className="achievement-popups">
+            {achievementQueue.map((achievement, index) => (
+              <AchievementPopup
+                key={achievement.achievement}
+                achievement={achievement}
+                index={index}
+                onClose={closeAchievement}
+              />
+            ))}
+          </div>
+        )}
       </div>
     );
   }

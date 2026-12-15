@@ -13,6 +13,7 @@ public static class UserLookupExtensions
 {
     public static int GetUserId(this ClaimsPrincipal principal)
     {
+        // The JWT handler renames "sub" to NameIdentifier by default, so both names are read.
         var userIdClaim = principal.FindFirstValue(JwtRegisteredClaimNames.Sub)
             ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -24,17 +25,12 @@ public static class UserLookupExtensions
         return userId;
     }
 
+    // The token can outlive the user, so a valid token of a deleted user throws UserNotFoundException.
     public static async Task<User> GetCurrentUserAsync(this AppDbContext db, ClaimsPrincipal principal)
     {
         var userId = principal.GetUserId();
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
-
-        if (user is null)
-        {
-            throw new UserNotFoundException();
-        }
-
-        return user;
+        return await db.Users.FirstOrDefaultAsync(u => u.Id == userId)
+            ?? throw new UserNotFoundException();
     }
 }

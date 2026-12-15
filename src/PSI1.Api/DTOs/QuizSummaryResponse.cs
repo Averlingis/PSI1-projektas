@@ -9,4 +9,5 @@ public record QuizSummaryResponse(
     Category Category,
     Language Language,
     int QuestionCount,
-    bool IsPublic);
+    bool IsPublic
+);

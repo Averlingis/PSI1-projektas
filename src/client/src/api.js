@@ -261,3 +261,8 @@ export async function changeUsername(username) {
     body: JSON.stringify({ username }),
   });
 }
+
+// Gets every achievement with the user's unlock date
+export async function getAchievements() {
+  return authFetch("/api/profile/achievements");
+}

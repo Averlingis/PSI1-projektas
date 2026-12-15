@@ -1,5 +1,4 @@
 using System.Diagnostics.Metrics;
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -23,6 +22,9 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         Converters = { new JsonStringEnumConverter() }
     };
 
+    // The correct option of each question in ApiFactory.CreateQuizAsync.
+    private static readonly int[] CorrectOptions = [1, 1, 0];
+
     private readonly ApiFactory _factory;
     private readonly HttpClient _client;
 
@@ -33,55 +35,14 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     }
 
     // ---------- GET api/quizzes{quizId}/questions/{index} ----------
-    private async Task<int> CreateTestQuizAsync(int? ownerId = null, bool isPublic = true)
-    {
-        var questions = new List<Question>
-    {
-        new("How do you say 'Mother' in Lithuanian?", new List<AnswerOption>
-        {
-            new("Sesuo", false),
-            new("Mama", true),
-            new("Močiutė", false)
-        }),
-        new("What does 'Brolis' mean in English?", new List<AnswerOption>
-        {
-            new("Father", false),
-            new("Brother", true),
-            new("Uncle", false)
-        }),
-        new("How do you say 'Grandmother' in Lithuanian?", new List<AnswerOption>
-        {
-            new("Močiutė", true),
-            new("Teta", false),
-            new("Dukra", false)
-        })
-    };
-
-        var quiz = new Quiz(
-            "Family Vocabulary",
-            Category.Family,
-            Language.Lithuanian,
-            questions,
-            ownerId: ownerId,
-            isPublic: isPublic
-        );
-
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        db.Quizzes.Add(quiz);
-        await db.SaveChangesAsync();
-
-        return quiz.Id;
-    }
 
     [Fact]
     public async Task GetQuestion_OwnerCanAccessPrivateQuiz_ReturnsOk()
     {
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: false);
 
         var response = await ownerClient.GetAsync(
@@ -96,7 +57,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     public async Task GetQuestion_ValidIndex_ReturnsQuestionWithoutCorrectAnswer(
         int index, string expectedText, string[] expectedOptions)
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var response = await client.GetAsync(
@@ -121,8 +82,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
         using var otherClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: false);
 
         var response = await otherClient.GetAsync(
@@ -137,7 +98,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [InlineData(100)]
     public async Task GetQuestion_InvalidIndex_ReturnsNotFound(int index)
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var response = await client.GetAsync(
@@ -150,7 +111,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetQuestion_WithoutToken_ReturnsUnauthorized()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
 
         var response = await _client.GetAsync(
             $"api/quizzes/{quizId}/questions/0"
@@ -197,13 +158,6 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         var response = await (client ?? _client).GetAsync(url);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<List<QuizSummaryResponse>>(Json))!;
-    }
-
-    // the user id is the "sub" claim of the client's token
-    private static int GetUserId(HttpClient client)
-    {
-        var token = client.DefaultRequestHeaders.Authorization!.Parameter;
-        return int.Parse(new JwtSecurityTokenHandler().ReadJwtToken(token).Subject);
     }
 
     [Fact]
@@ -305,7 +259,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     {
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var title = $"Private-{Guid.NewGuid():N}";
-        await SeedAsync(title, Category.Food, Language.Italian, GetUserId(client), isPublic: false);
+        await SeedAsync(title, Category.Food, Language.Italian, ApiFactory.GetUserId(client), isPublic: false);
 
         var quizzes = await GetQuizzesAsync("api/quizzes");
 
@@ -317,7 +271,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     {
         using var client = await _factory.CreateAuthenticatedClientAsync();
         var title = $"Public-{Guid.NewGuid():N}";
-        await SeedAsync(title, Category.Food, Language.Italian, GetUserId(client), isPublic: true);
+        await SeedAsync(title, Category.Food, Language.Italian, ApiFactory.GetUserId(client), isPublic: true);
 
         var quizzes = await GetQuizzesAsync("api/quizzes");
 
@@ -333,8 +287,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         var publicTitle = $"Public-{Guid.NewGuid():N}";
         var privateTitle = $"Private-{Guid.NewGuid():N}";
 
-        await SeedAsync(publicTitle, Category.Food, Language.Italian, GetUserId(client), isPublic: true);
-        await SeedAsync(privateTitle, Category.Food, Language.Italian, GetUserId(client), isPublic: false);
+        await SeedAsync(publicTitle, Category.Food, Language.Italian, ApiFactory.GetUserId(client), isPublic: true);
+        await SeedAsync(privateTitle, Category.Food, Language.Italian, ApiFactory.GetUserId(client), isPublic: false);
 
         var quizzes = await GetQuizzesAsync("api/quizzes/mine", client);
 
@@ -351,8 +305,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
 
         var myTitle = $"Mine-{Guid.NewGuid():N}";
 
-        await SeedAsync(myTitle, Category.Food, Language.Italian, GetUserId(client1));
-        await SeedAsync($"Other-{Guid.NewGuid():N}", Category.Food, Language.Italian, GetUserId(client2));
+        await SeedAsync(myTitle, Category.Food, Language.Italian, ApiFactory.GetUserId(client1));
+        await SeedAsync($"Other-{Guid.NewGuid():N}", Category.Food, Language.Italian, ApiFactory.GetUserId(client2));
 
         // a quiz with no owner, like the seed quizzes
         await SeedAsync($"Seed-{Guid.NewGuid():N}", Category.Food, Language.Italian);
@@ -370,8 +324,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
 
         var foodTitle = $"Food-{Guid.NewGuid():N}";
 
-        await SeedAsync(foodTitle, Category.Food, Language.Italian, GetUserId(client));
-        await SeedAsync($"Travel-{Guid.NewGuid():N}", Category.Travel, Language.Italian, GetUserId(client));
+        await SeedAsync(foodTitle, Category.Food, Language.Italian, ApiFactory.GetUserId(client));
+        await SeedAsync($"Travel-{Guid.NewGuid():N}", Category.Travel, Language.Italian, ApiFactory.GetUserId(client));
 
         var quizzes = await GetQuizzesAsync("api/quizzes/mine?category=Food", client);
 
@@ -395,7 +349,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [InlineData(2, false)]
     public async Task AnswerQuestion_SelectedOption_ReturnsCorrectnessAndCorrectText(int selectedOptionIndex, bool expectedIsCorrect)
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var response = await client.PostAsJsonAsync(
@@ -414,7 +368,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task AnswerQuestion_TwoQuestions_UsesSingleQuizScore()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         await client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/0/answer", new AnswerRequest(1));
@@ -436,7 +390,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task AnswerQuestion_SameQuestionTwice_ReturnsConflict()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var response1 = await client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/0/answer", new AnswerRequest(1));
@@ -449,7 +403,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task AnswerQuestion_SameQuestionTwice_KeepsFirstAnswer()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         await client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/0/answer", new AnswerRequest(1));
@@ -472,7 +426,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task AnswerQuestion_WithoutToken_ReturnsUnauthorized()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
 
         var response = await _client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/0/answer", new AnswerRequest(1));
 
@@ -495,8 +449,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
         using var otherClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: false);
 
         var response = await otherClient.PostAsJsonAsync(
@@ -511,8 +465,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     {
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: false);
 
         var response = await ownerClient.PostAsJsonAsync(
@@ -534,8 +488,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
         using var otherClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: true);
 
         var questionResponse = await otherClient.GetAsync(
@@ -555,7 +509,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [InlineData(3)]
     public async Task AnswerQuestion_InvalidQuestionIndex_ReturnsNotFound(int index)
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var response = await client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/{index}/answer", new AnswerRequest(1));
@@ -568,7 +522,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [InlineData(3)]
     public async Task AnswerQuestion_InvalidOptionIndex_ReturnsBadRequest(int optionIndex)
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var response = await client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/0/answer", new AnswerRequest(optionIndex));
@@ -579,7 +533,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task AnswerQuestion_DifferentUsers_HaveSeparateScores()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client1 = await _factory.CreateAuthenticatedClientAsync();
         using var client2 = await _factory.CreateAuthenticatedClientAsync();
 
@@ -603,7 +557,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task AnswerQuestion_LastQuestion_IncreasesQuizzesCompleted()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var meterFactory = _factory.Services.GetRequiredService<IMeterFactory>();
@@ -622,7 +576,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetScore_ThreeAnswers_ReturnsCorrectCountAndTotal()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var answerResponse1 = await client.PostAsJsonAsync(
@@ -657,7 +611,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetScore_NoAnswers_ReturnsNotFound()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var response = await client.GetAsync(
@@ -672,11 +626,11 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
         using var otherClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: false);
 
-        var otherUserId = GetUserId(otherClient);
+        var otherUserId = ApiFactory.GetUserId(otherClient);
 
         // Creates an existing score for the other user
         using var scope = _factory.Services.CreateScope();
@@ -697,7 +651,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetScore_WithoutToken_ReturnsUnauthorized()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
 
         var response = await _client.GetAsync(
             $"api/quizzes/{quizId}/score");
@@ -708,7 +662,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetScore_DifferentUsers_ReturnsOwnScore()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
 
         using var client1 = await _factory.CreateAuthenticatedClientAsync();
         using var client2 = await _factory.CreateAuthenticatedClientAsync();
@@ -748,7 +702,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task ResetScore_AnsweredQuestion_CanBeAnsweredAgain()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var response1 = await client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/0/answer", new AnswerRequest(0));
@@ -770,7 +724,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task ResetScore_NoScore_ReturnsNoContent()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var deleteResponse = await client.DeleteAsync($"api/quizzes/{quizId}/score");
@@ -784,11 +738,11 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
         using var otherClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: false);
 
-        var otherUserId = GetUserId(otherClient);
+        var otherUserId = ApiFactory.GetUserId(otherClient);
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -820,7 +774,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task ResetScore_WithoutToken_ReturnsUnauthorized()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         var deleteResponse = await _client.DeleteAsync($"api/quizzes/{quizId}/score");
 
         Assert.Equal(HttpStatusCode.Unauthorized, deleteResponse.StatusCode);
@@ -829,7 +783,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task ResetScore_OtherUsersScore_IsKept()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client1 = await _factory.CreateAuthenticatedClientAsync();
         using var client2 = await _factory.CreateAuthenticatedClientAsync();
 
@@ -851,7 +805,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task ResetScore_FinishedQuiz_StartsNewScore()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var answer1 = await client.PostAsJsonAsync($"api/quizzes/{quizId}/questions/0/answer", new AnswerRequest(0));
@@ -905,7 +859,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetProgress_NotStarted_ReturnsFirstQuestion()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         var progress = await GetProgressAsync(client, quizId);
@@ -918,7 +872,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetProgress_PartlyAnswered_ReturnsNextQuestion()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
         await AnswerQuestionsAsync(client, quizId, 0, 1);
 
@@ -932,7 +886,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetProgress_AnsweredOutOfOrder_ReturnsLowestUnansweredQuestion()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
         //question 2 first, then question 0: question 1 is still open
         await AnswerQuestionsAsync(client, quizId, 2, 0);
@@ -947,7 +901,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetProgress_Completed_ReturnsNullNextQuestion()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
         await AnswerQuestionsAsync(client, quizId, 0, 1, 2);
 
@@ -980,8 +934,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
         using var otherClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: false);
 
         var response = await otherClient.GetAsync(
@@ -993,7 +947,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetProgress_WithoutToken_ReturnsUnauthorized()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
 
         var response = await _client.GetAsync($"api/quizzes/{quizId}/progress");
 
@@ -1003,7 +957,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetProgress_OtherUsersAnswers_AreNotCounted()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client1 = await _factory.CreateAuthenticatedClientAsync();
         using var client2 = await _factory.CreateAuthenticatedClientAsync();
         await AnswerQuestionsAsync(client1, quizId, 0, 1);
@@ -1017,8 +971,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task GetProgress_AnswersInOtherQuiz_AreNotCounted()
     {
-        var answeredQuizId = await CreateTestQuizAsync();
-        var otherQuizId = await CreateTestQuizAsync();
+        var answeredQuizId = await _factory.CreateQuizAsync();
+        var otherQuizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
         await AnswerQuestionsAsync(client, answeredQuizId, 0, 1);
 
@@ -1045,7 +999,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     {
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         await AnswerQuestionsAsync(client, quizId, 0);
 
         var response = await client.GetAsync("api/quizzes/in-progress/latest");
@@ -1064,8 +1018,8 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     {
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
-        var olderQuizId = await CreateTestQuizAsync();
-        var newerQuizId = await CreateTestQuizAsync();
+        var olderQuizId = await _factory.CreateQuizAsync();
+        var newerQuizId = await _factory.CreateQuizAsync();
 
         await AnswerQuestionsAsync(client, olderQuizId, 0);
         await AnswerQuestionsAsync(client, newerQuizId, 0);
@@ -1086,7 +1040,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     {
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         await AnswerQuestionsAsync(client, quizId, 0, 1, 2);
 
         var response = await client.GetAsync("api/quizzes/in-progress/latest");
@@ -1100,11 +1054,11 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         using var ownerClient = await _factory.CreateAuthenticatedClientAsync();
         using var otherClient = await _factory.CreateAuthenticatedClientAsync();
 
-        var quizId = await CreateTestQuizAsync(
-            ownerId: GetUserId(ownerClient),
+        var quizId = await _factory.CreateQuizAsync(
+            ownerId: ApiFactory.GetUserId(ownerClient),
             isPublic: false);
 
-        var otherUserId = GetUserId(otherClient);
+        var otherUserId = ApiFactory.GetUserId(otherClient);
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -1461,18 +1415,13 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         return body!.CurrentStreak;
     }
 
-    // answers every question of the quiz (3 questions in CreateTestQuizAsync)
-    private static Task AnswerAllAsync(HttpClient client, int quizId) =>
-        AnswerQuestionsAsync(client, quizId, 0, 1, 2);
-
-
     [Fact]
     public async Task FinishQuiz_FirstQuiz_StreakIsOne()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
-        await AnswerAllAsync(client, quizId);
+        await AnswerAllAsync(client, quizId, [0, 0, 0]);
 
         Assert.Equal(1, await GetStreakAsync(client));
     }
@@ -1480,13 +1429,13 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task FinishQuiz_NextDay_StreakIsTwo()
     {
-        var quiz1 = await CreateTestQuizAsync();
-        var quiz2 = await CreateTestQuizAsync();
+        var quiz1 = await _factory.CreateQuizAsync();
+        var quiz2 = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
-        await AnswerAllAsync(client, quiz1);
+        await AnswerAllAsync(client, quiz1, [0, 0, 0]);
         _factory.Time.Advance(TimeSpan.FromDays(1));
-        await AnswerAllAsync(client, quiz2);
+        await AnswerAllAsync(client, quiz2, [0, 0, 0]);
 
         Assert.Equal(2, await GetStreakAsync(client));
     }
@@ -1494,12 +1443,12 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task FinishTwoQuizzes_SameDay_StreakIsOne()
     {
-        var quiz1 = await CreateTestQuizAsync();
-        var quiz2 = await CreateTestQuizAsync();
+        var quiz1 = await _factory.CreateQuizAsync();
+        var quiz2 = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
-        await AnswerAllAsync(client, quiz1);
-        await AnswerAllAsync(client, quiz2);
+        await AnswerAllAsync(client, quiz1, [0, 0, 0]);
+        await AnswerAllAsync(client, quiz2, [0, 0, 0]);
 
         Assert.Equal(1, await GetStreakAsync(client));
     }
@@ -1507,13 +1456,13 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task FinishQuiz_AfterMissedDay_StreakResetsToOne()
     {
-        var quiz1 = await CreateTestQuizAsync();
-        var quiz2 = await CreateTestQuizAsync();
+        var quiz1 = await _factory.CreateQuizAsync();
+        var quiz2 = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
-        await AnswerAllAsync(client, quiz1);
+        await AnswerAllAsync(client, quiz1, [0, 0, 0]);
         _factory.Time.Advance(TimeSpan.FromDays(2));
-        await AnswerAllAsync(client, quiz2);
+        await AnswerAllAsync(client, quiz2, [0, 0, 0]);
 
         Assert.Equal(1, await GetStreakAsync(client));
     }
@@ -1521,7 +1470,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task AnswerPartOfQuiz_StreakDoesNotChange()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         await AnswerQuestionsAsync(client, quizId, 0, 1);
@@ -1532,7 +1481,7 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task FinishQuiz_StartedYesterday_CountsForToday()
     {
-        var quizId = await CreateTestQuizAsync();
+        var quizId = await _factory.CreateQuizAsync();
         using var client = await _factory.CreateAuthenticatedClientAsync();
 
         await AnswerQuestionsAsync(client, quizId, 0, 1);
@@ -1556,5 +1505,162 @@ public class QuizzesControllerTests : IClassFixture<ApiFactory>
         Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Created);
         Assert.All(responses.Where(r => r.StatusCode != HttpStatusCode.Created),
             r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+    }
+
+    // ---------- achievements ----------
+
+    // answers every question with the given options and returns the last response
+    private static async Task<AnswerResultResponse> AnswerAllAsync(HttpClient client, int quizId, int[] options)
+    {
+        AnswerResultResponse? last = null;
+
+        for (var index = 0; index < options.Length; index++)
+        {
+            var response = await client.PostAsJsonAsync(
+                $"api/quizzes/{quizId}/questions/{index}/answer",
+                new AnswerRequest(options[index]));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            last = await response.Content.ReadFromJsonAsync<AnswerResultResponse>(Json);
+        }
+
+        return last!;
+    }
+
+    private async Task<List<UserAchievement>> GetSavedAsync(int userId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        return await db.UserAchievements.Where(a => a.UserId == userId).ToListAsync();
+    }
+
+    [Fact]
+    public async Task AnswerQuestion_NotLastQuestion_ReturnsNoAchievements()
+    {
+        var quizId = await _factory.CreateQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsJsonAsync(
+            $"api/quizzes/{quizId}/questions/0/answer", new AnswerRequest(1));
+        var result = await response.Content.ReadFromJsonAsync<AnswerResultResponse>(Json);
+
+        Assert.Empty(result!.NewAchievements);
+    }
+
+    [Fact]
+    public async Task CompleteQuiz_First_UnlocksFirstStepsOnly()
+    {
+        var quizId = await _factory.CreateQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        // one wrong answer, so Perfect isn't unlocked
+        var result = await AnswerAllAsync(client, quizId, [0, 1, 0]);
+
+        var achievement = Assert.Single(result.NewAchievements);
+        Assert.Equal(Achievement.FirstSteps, achievement.Achievement);
+        Assert.Equal("First steps", achievement.Name);
+    }
+
+    [Fact]
+    public async Task CompleteQuiz_AllCorrect_UnlocksPerfect()
+    {
+        var quizId = await _factory.CreateQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        var result = await AnswerAllAsync(client, quizId, CorrectOptions);
+
+        Assert.Contains(result.NewAchievements, a => a.Achievement == Achievement.Perfect);
+    }
+
+    [Fact]
+    public async Task CreateQuiz_First_UnlocksCreator()
+    {
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        var response = await client.PostAsJsonAsync("api/quizzes", QuizRequest($"Achievement-{Guid.NewGuid():N}"));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var created = await response.Content.ReadFromJsonAsync<CreateQuizResponse>(Json);
+
+        Assert.True(created!.Quiz.Id > 0);
+        var achievement = Assert.Single(created.NewAchievements);
+        Assert.Equal(Achievement.Creator, achievement.Achievement);
+    }
+
+    [Fact]
+    public async Task CompleteQuiz_SecondTime_DoesNotUnlockAgain()
+    {
+        var quiz1 = await _factory.CreateQuizAsync();
+        var quiz2 = await _factory.CreateQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        await AnswerAllAsync(client, quiz1, [0, 1, 0]);
+        var second = await AnswerAllAsync(client, quiz2, [0, 1, 0]);
+
+        Assert.Empty(second.NewAchievements);
+
+        var saved = await GetSavedAsync(ApiFactory.GetUserId(client));
+        var firstSteps = Assert.Single(saved);
+        Assert.Equal(Achievement.FirstSteps, firstSteps.Achievement);
+    }
+
+    [Fact]
+    public async Task UnlockedAchievement_IsSavedWithUnlockTime()
+    {
+        var quizId = await _factory.CreateQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        await AnswerAllAsync(client, quizId, [0, 1, 0]);
+
+        var saved = Assert.Single(await GetSavedAsync(ApiFactory.GetUserId(client)));
+        Assert.Equal(Achievement.FirstSteps, saved.Achievement);
+        Assert.Equal(_factory.Time.GetUtcNow(), saved.UnlockedAt, TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task CompleteQuizzes_ThreeDaysInARow_UnlocksOnFire()
+    {
+        var quiz1 = await _factory.CreateQuizAsync();
+        var quiz2 = await _factory.CreateQuizAsync();
+        var quiz3 = await _factory.CreateQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        await AnswerAllAsync(client, quiz1, [0, 1, 0]);
+        _factory.Time.Advance(TimeSpan.FromDays(1));
+        var day2 = await AnswerAllAsync(client, quiz2, [0, 1, 0]);
+        _factory.Time.Advance(TimeSpan.FromDays(1));
+        var day3 = await AnswerAllAsync(client, quiz3, [0, 1, 0]);
+
+        Assert.DoesNotContain(day2.NewAchievements, a => a.Achievement == Achievement.OnFire);
+        Assert.Contains(day3.NewAchievements, a => a.Achievement == Achievement.OnFire);
+    }
+
+    [Fact]
+    public async Task CompleteTwoQuizzes_AtTheSameMoment_SavesAchievementOnce()
+    {
+        var quiz1 = await _factory.CreateQuizAsync();
+        var quiz2 = await _factory.CreateQuizAsync();
+        using var client = await _factory.CreateAuthenticatedClientAsync();
+
+        // answers all but the last question of both quizzes
+        foreach (var quizId in new[] { quiz1, quiz2 })
+        {
+            for (var index = 0; index < 2; index++)
+            {
+                var response = await client.PostAsJsonAsync(
+                    $"api/quizzes/{quizId}/questions/{index}/answer", new AnswerRequest(0));
+                response.EnsureSuccessStatusCode();
+            }
+        }
+
+        // the last answers of both quizzes are sent at the same moment
+        var responses = await Task.WhenAll(
+            client.PostAsJsonAsync($"api/quizzes/{quiz1}/questions/2/answer", new AnswerRequest(0)),
+            client.PostAsJsonAsync($"api/quizzes/{quiz2}/questions/2/answer", new AnswerRequest(0)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var saved = await GetSavedAsync(ApiFactory.GetUserId(client));
+        Assert.Single(saved, a => a.Achievement == Achievement.FirstSteps);
     }
 }

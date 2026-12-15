@@ -3,7 +3,7 @@ import useProfilePicture from "../hooks/useProfilePicture";
 import AvatarImage from "./AvatarImage";
 import StreakIcon from "./StreakIcon";
 
-export default function HeaderAvatar({ onEditProfile }) {
+export default function HeaderAvatar({ onEditProfile, onLogout }) {
   const { imageUrl, loading } = useProfilePicture();
   const [menuOpen, setMenuOpen] = useState(false);
   const containerRef = useRef(null);
@@ -57,6 +57,17 @@ export default function HeaderAvatar({ onEditProfile }) {
             }}
           >
             Edit profile
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="avatar-menu-logout"
+            onClick={() => {
+              setMenuOpen(false);
+              onLogout();
+            }}
+          >
+            Log out
           </button>
         </div>
       )}

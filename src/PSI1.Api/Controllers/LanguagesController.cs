@@ -10,7 +10,7 @@ using PSI1.Api.Models;
 namespace PSI1.Api.Controllers;
 
 [ApiController]
-[Route("api/languages")]
+[Route("api/[controller]")]
 public class LanguagesController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -20,15 +20,14 @@ public class LanguagesController : ControllerBase
         _db = db;
     }
 
-    // Returns all available languages defined in the Language enum.
-    // Left open to anonymous users so the sign-up/selection UI can list options before login.
+    // The language names. It has no [Authorize], so the sign-up screen can list them before login.
     [HttpGet]
-    public IActionResult GetLanguages()
+    public ActionResult<List<string>> GetLanguages()
     {
         return Ok(EnumValues<Language>.Names());
     }
 
-    // Updates and saves the selected learning language for the authenticated user.
+    // Saves the user's learning language and returns it.
     [Authorize]
     [HttpPut("select")]
     public async Task<IActionResult> SelectLanguage(LanguageSelectionRequest request)
@@ -46,9 +45,7 @@ public class LanguagesController : ControllerBase
         });
     }
 
-    // Returns the currently selected learning language for the authenticated user.
-    // The user is identified from the JWT token, so another user's language
-    // cannot be retrieved by providing a username or user ID.
+    // The user's learning language. The user comes from the token, so nobody can ask for someone else's.
     [Authorize]
     [HttpGet("selected")]
     public async Task<IActionResult> GetSelectedLanguage()
