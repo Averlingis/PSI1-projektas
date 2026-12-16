@@ -133,13 +133,13 @@ export default function App() {
     };
   }, [token, step, selectedQuiz, isCreating]);
 
-  // adds new achievements to the end of stack, earlier gets pushed up
+  // adds new achievements to the end of the list, they appear above the earlier ones
   function showAchievements(achievements) {
     if (!achievements?.length) return;
     setAchievementQueue((queue) => [...queue, ...achievements]);
   }
 
-  // removes the shown achievement, other move if more than one
+  // removes a closed pop-up, the others move into its place
   const closeAchievement = useCallback((achievement) => {
     setAchievementQueue((queue) => queue.filter((a) => a.achievement !== achievement));
   }, []);

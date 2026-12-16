@@ -52,7 +52,7 @@ function quizFromFile(data, categories, languages) {
   };
 }
 
-// Form for creating a quiz by hand.
+// Form for creating a quiz by hand, or filled from an imported JSON file.
 export default function CreateQuizForm({ onBack, onCreated }) {
   const [quiz, setQuiz] = useState({
     title: "",

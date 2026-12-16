@@ -1,6 +1,6 @@
 // Central place for all calls to the backend API.
 // Keeping this separate means components don't need to know
-// the URL or fetch details — they just call register()/login().
+// the URL or fetch details, they just call functions like login() or getQuizzes().
 
 function extractErrorMessage(data, fallback) {
   // ASP.NET's [ApiController] validation errors come back as:
@@ -118,7 +118,7 @@ export async function selectLanguage(language) {
   });
 }
 
-// Fetches the categories the user can choose from (public endpoint).
+// Fetches the categories for the quiz list filter (public endpoint).
 export async function getCategories() {
   let response;
   try {
@@ -200,7 +200,7 @@ export async function getMyQuizzes({ category, language }) {
   return authFetch(`/api/quizzes/mine?${params}`);
 }
 
-// Creates a quiz owned by the current user.
+// Creates a quiz owned by the current user: { quiz, newAchievements }.
 // On a 400 the thrown error has an `errors` array: [{ location, message }].
 export async function createQuiz(quiz, isPublic) {
   return authFetch("/api/quizzes", {
@@ -214,7 +214,7 @@ export async function getQuestion(quizId, index) {
   return authFetch(`/api/quizzes/${quizId}/questions/${index}`);
 }
 
-// Submits an answer and returns whether it was correct.
+// Submits an answer: { isCorrect, correctOptionText, newAchievements }.
 export async function answerQuestion(quizId, index, selectedOptionIndex) {
   return authFetch(`/api/quizzes/${quizId}/questions/${index}/answer`, {
     method: "POST",

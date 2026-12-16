@@ -7,7 +7,7 @@ function formatDate(isoDate) {
   return new Date(isoDate).toLocaleDateString();
 }
 
-// the profile, picture and achievements are loaded by App before this page is shown
+// the profile, picture and achievements are loaded by App before this page is shown; the progress section loads its own data when opened
 export default function ProfilePage({
   profile,
   picture,

@@ -13,7 +13,7 @@ export default function QuizPlay({
   const [question, setQuestion] = useState(null);
   // the option that a user selected, can be changed until submit
   const [selectedIndex, setSelectedIndex] = useState(null);
-  const [result, setResult] = useState(null); // { isCorrect, correctOptionText }
+  const [result, setResult] = useState(null); // { isCorrect, correctOptionText, newAchievements }
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
