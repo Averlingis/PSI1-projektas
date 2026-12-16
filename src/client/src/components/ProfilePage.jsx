@@ -1,5 +1,6 @@
 import ProfilePicture from "./ProfilePicture";
 import UsernameForm from "./UsernameForm";
+import ProgressSection from "./ProgressSection";
 
 // shows the date in the user's format
 function formatDate(isoDate) {
@@ -40,6 +41,8 @@ export default function ProfilePage({
           Change language
         </button>
       </div>
+
+      <ProgressSection defaultLanguage={language} />
 
       <section className="achievements">
         <h3>Achievements</h3>

@@ -266,3 +266,8 @@ export async function changeUsername(username) {
 export async function getAchievements() {
   return authFetch("/api/profile/achievements");
 }
+
+// Gets the user's statistics for each category in one language
+export async function getStats(language) {
+  return authFetch(`/api/profile/stats?language=${encodeURIComponent(language)}`);
+}
