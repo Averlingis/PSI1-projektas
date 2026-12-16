@@ -28,12 +28,16 @@ export default function ProfilePage({
         {profile ? (
           <>
             <UsernameForm username={profile.username} onUsernameChange={onUsernameChange} />
-            <p><strong>Email:</strong> {profile.email}</p>
+            <p>
+              <strong>Email:</strong> {profile.email}
+            </p>
           </>
         ) : (
           <p className="auth-error">Could not load your profile details.</p>
         )}
-        <p><strong>Language:</strong> {language || "none yet"}</p>
+        <p>
+          <strong>Language:</strong> {language || "none yet"}
+        </p>
       </div>
 
       <div className="step-actions">

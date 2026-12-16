@@ -176,7 +176,6 @@ export async function getProfilePicture() {
   return response.blob();
 }
 
-
 // Fetches quizzes, optionally filtered by category and/or language (public endpoint).
 export async function getQuizzes({ category, language }) {
   const params = new URLSearchParams();

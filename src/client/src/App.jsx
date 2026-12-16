@@ -190,7 +190,6 @@ export default function App() {
     }
   }
 
-
   // clears earlier answers, then opens the play screen
   async function startQuiz() {
     await resetQuizScore(selectedQuiz.id);
@@ -336,10 +335,7 @@ export default function App() {
               {languageError && <p className="auth-error">{languageError}</p>}
 
               <div className="step-actions">
-                <button
-                  disabled={!selected}
-                  onClick={() => setStep("ready")}
-                >
+                <button disabled={!selected} onClick={() => setStep("ready")}>
                   Continue
                 </button>
               </div>
@@ -355,20 +351,13 @@ export default function App() {
 
               {latestInProgress && (
                 <div className="step-actions">
-                  <button
-                    onClick={handleContinue}
-                    disabled={isContinuing}
-                  >
-                    {isContinuing
-                      ? "Loading..."
-                      : `Continue: ${latestInProgress.title}`}
+                  <button onClick={handleContinue} disabled={isContinuing}>
+                    {isContinuing ? "Loading..." : `Continue: ${latestInProgress.title}`}
                   </button>
                 </div>
               )}
 
-              {continueError && (
-                <p className="auth-error">{continueError}</p>
-              )}
+              {continueError && <p className="auth-error">{continueError}</p>}
 
               <QuizList
                 initialLanguage={selected}
@@ -443,7 +432,6 @@ export default function App() {
               onBackToQuizzes={handleBackToQuizzes}
             />
           )}
-
         </div>
 
         {/* outside the card, so the stack stays in the corner whatever screen is open */}

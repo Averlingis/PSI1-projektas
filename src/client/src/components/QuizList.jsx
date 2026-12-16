@@ -20,8 +20,12 @@ export default function QuizList({
 
   // options for the dropdowns, loaded once
   useEffect(() => {
-    getLanguages().then(setLanguages).catch(() => { });
-    getCategories().then(setCategories).catch(() => { });
+    getLanguages()
+      .then(setLanguages)
+      .catch(() => {});
+    getCategories()
+      .then(setCategories)
+      .catch(() => {});
   }, []);
 
   // reload the list whenever a filter or the list type changes
@@ -60,23 +64,21 @@ export default function QuizList({
       </button>
 
       <div className="quiz-filters">
-        <select
-          value={language}
-          onChange={(e) => onLanguageChange(e.target.value)}
-        >
+        <select value={language} onChange={(e) => onLanguageChange(e.target.value)}>
           <option value="">All languages</option>
           {languages.map((lang) => (
-            <option key={lang} value={lang}>{lang}</option>
+            <option key={lang} value={lang}>
+              {lang}
+            </option>
           ))}
         </select>
 
-        <select
-          value={category}
-          onChange={(e) => onCategoryChange(e.target.value)}
-        >
+        <select value={category} onChange={(e) => onCategoryChange(e.target.value)}>
           <option value="">All categories</option>
           {categories.map((cat) => (
-            <option key={cat} value={cat}>{cat}</option>
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
           ))}
         </select>
       </div>
@@ -116,13 +118,11 @@ export default function QuizList({
           <p className="quiz-meta">
             {quiz.language} · {quiz.category} · {quiz.questionCount} questions
             {showMine && (
-              <span className="quiz-visibility">
-                {quiz.isPublic ? "Public" : "Private"}
-              </span>
+              <span className="quiz-visibility">{quiz.isPublic ? "Public" : "Private"}</span>
             )}
           </p>
         </button>
       ))}
-    </div >
+    </div>
   );
 }

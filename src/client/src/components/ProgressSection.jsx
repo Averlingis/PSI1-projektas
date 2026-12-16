@@ -50,7 +50,9 @@ export default function ProgressSection({ defaultLanguage }) {
     loadStats(language);
 
     if (languages.length === 0) {
-      getLanguages().then(setLanguages).catch(() => { });
+      getLanguages()
+        .then(setLanguages)
+        .catch(() => {});
     }
   }
 
@@ -80,7 +82,9 @@ export default function ProgressSection({ defaultLanguage }) {
             Language
             <select value={language} onChange={handleLanguageChange}>
               {languageOptions.map((lang) => (
-                <option key={lang} value={lang}>{lang}</option>
+                <option key={lang} value={lang}>
+                  {lang}
+                </option>
               ))}
             </select>
           </label>
@@ -93,8 +97,16 @@ export default function ProgressSection({ defaultLanguage }) {
             <>
               {(stats.strongest || stats.weakest) && (
                 <div className="progress-summary">
-                  {stats.strongest && <p>Strongest: <strong>{stats.strongest}</strong></p>}
-                  {stats.weakest && <p>Weakest: <strong>{stats.weakest}</strong></p>}
+                  {stats.strongest && (
+                    <p>
+                      Strongest: <strong>{stats.strongest}</strong>
+                    </p>
+                  )}
+                  {stats.weakest && (
+                    <p>
+                      Weakest: <strong>{stats.weakest}</strong>
+                    </p>
+                  )}
                 </div>
               )}
 
