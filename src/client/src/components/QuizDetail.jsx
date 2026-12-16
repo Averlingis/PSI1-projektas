@@ -28,9 +28,15 @@ export default function QuizDetail({ quiz, progress, onBack, onPlay, onContinue 
       <p>{quiz.description || "No description available."}</p>
 
       <div className="quiz-detail-info">
-        <p><strong>Category:</strong> {quiz.category}</p>
-        <p><strong>Language:</strong> {quiz.language}</p>
-        <p><strong>Questions:</strong> {quiz.questionCount}</p>
+        <p>
+          <strong>Category:</strong> {quiz.category}
+        </p>
+        <p>
+          <strong>Language:</strong> {quiz.language}
+        </p>
+        <p>
+          <strong>Questions:</strong> {quiz.questionCount}
+        </p>
       </div>
 
       {error && <p className="auth-error">{error}</p>}

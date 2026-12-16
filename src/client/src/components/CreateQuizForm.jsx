@@ -12,9 +12,9 @@ const asText = (v) => (typeof v === "string" ? v : "");
 
 // returns the dropdown's own value if the file's value matches one of them (ignoring case), else ""
 const matchDropdown = (value, allowed) =>
-  (typeof value === "string"
-    && allowed.find((a) => a.toLowerCase() === value.trim().toLowerCase()))
-  || "";
+  (typeof value === "string" &&
+    allowed.find((a) => a.toLowerCase() === value.trim().toLowerCase())) ||
+  "";
 
 function optionsFromFile(list) {
   if (!Array.isArray(list) || list.length === 0) {
@@ -52,7 +52,7 @@ function quizFromFile(data, categories, languages) {
   };
 }
 
-// Form for creating a quiz by hand.
+// Form for creating a quiz by hand, or filled from an imported JSON file.
 export default function CreateQuizForm({ onBack, onCreated }) {
   const [quiz, setQuiz] = useState({
     title: "",
@@ -71,8 +71,12 @@ export default function CreateQuizForm({ onBack, onCreated }) {
   const [importError, setImportError] = useState("");
 
   useEffect(() => {
-    getCategories().then(setCategories).catch(() => { });
-    getLanguages().then(setLanguages).catch(() => { });
+    getCategories()
+      .then(setCategories)
+      .catch(() => {});
+    getLanguages()
+      .then(setLanguages)
+      .catch(() => {});
   }, []);
 
   function setField(field, value) {
@@ -83,7 +87,7 @@ export default function CreateQuizForm({ onBack, onCreated }) {
     setQuiz((q) => ({
       ...q,
       questions: q.questions.map((question, i) =>
-        i === qi ? { ...question, ...changes } : question
+        i === qi ? { ...question, ...changes } : question,
       ),
     }));
   }
@@ -101,9 +105,7 @@ export default function CreateQuizForm({ onBack, onCreated }) {
 
   function updateOptionText(qi, oi, text) {
     updateQuestion(qi, {
-      options: quiz.questions[qi].options.map((o, i) =>
-        i === oi ? { ...o, text } : o
-      ),
+      options: quiz.questions[qi].options.map((o, i) => (i === oi ? { ...o, text } : o)),
     });
   }
 
@@ -157,7 +159,7 @@ export default function CreateQuizForm({ onBack, onCreated }) {
     try {
       const created = await createQuiz(
         { ...quiz, description: quiz.description || undefined },
-        isPublic
+        isPublic,
       );
       onCreated(created.quiz, created.newAchievements);
     } catch (err) {
@@ -196,11 +198,7 @@ export default function CreateQuizForm({ onBack, onCreated }) {
 
       <label className="field">
         Title
-        <input
-          type="text"
-          value={quiz.title}
-          onChange={(e) => setField("title", e.target.value)}
-        />
+        <input type="text" value={quiz.title} onChange={(e) => setField("title", e.target.value)} />
       </label>
 
       <label className="field">
@@ -215,26 +213,24 @@ export default function CreateQuizForm({ onBack, onCreated }) {
       <div className="create-quiz-row">
         <label className="field">
           Category
-          <select
-            value={quiz.category}
-            onChange={(e) => setField("category", e.target.value)}
-          >
+          <select value={quiz.category} onChange={(e) => setField("category", e.target.value)}>
             <option value="">Select...</option>
             {categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c} value={c}>
+                {c}
+              </option>
             ))}
           </select>
         </label>
 
         <label className="field">
           Language
-          <select
-            value={quiz.language}
-            onChange={(e) => setField("language", e.target.value)}
-          >
+          <select value={quiz.language} onChange={(e) => setField("language", e.target.value)}>
             <option value="">Select...</option>
             {languages.map((l) => (
-              <option key={l} value={l}>{l}</option>
+              <option key={l} value={l}>
+                {l}
+              </option>
             ))}
           </select>
         </label>
@@ -302,18 +298,10 @@ export default function CreateQuizForm({ onBack, onCreated }) {
           ))}
 
           <div className="step-actions">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => addOption(qi)}
-            >
+            <button type="button" className="secondary-button" onClick={() => addOption(qi)}>
               Add option
             </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => removeQuestion(qi)}
-            >
+            <button type="button" className="secondary-button" onClick={() => removeQuestion(qi)}>
               Remove question
             </button>
           </div>
@@ -336,12 +324,7 @@ export default function CreateQuizForm({ onBack, onCreated }) {
       )}
 
       <div className="step-actions">
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={onBack}
-          disabled={saving}
-        >
+        <button type="button" className="secondary-button" onClick={onBack} disabled={saving}>
           Back
         </button>
         <button type="submit" disabled={saving}>

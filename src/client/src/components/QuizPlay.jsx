@@ -2,12 +2,18 @@ import { useState, useEffect } from "react";
 import { getQuestion, answerQuestion } from "../api";
 
 // Shows a question at a time with feedback after answer
-export default function QuizPlay({ quiz, initialQuestionIndex = 0, onFinish, onQuit, onAchievements }) {
+export default function QuizPlay({
+  quiz,
+  initialQuestionIndex = 0,
+  onFinish,
+  onQuit,
+  onAchievements,
+}) {
   const [index, setIndex] = useState(initialQuestionIndex);
   const [question, setQuestion] = useState(null);
   // the option that a user selected, can be changed until submit
   const [selectedIndex, setSelectedIndex] = useState(null);
-  const [result, setResult] = useState(null); // { isCorrect, correctOptionText }
+  const [result, setResult] = useState(null); // { isCorrect, correctOptionText, newAchievements }
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -124,10 +130,7 @@ export default function QuizPlay({ quiz, initialQuestionIndex = 0, onFinish, onQ
       </div>
 
       {result && (
-        <p
-          className={`quiz-feedback ${result.isCorrect ? "correct" : "wrong"}`}
-          aria-live="polite"
-        >
+        <p className={`quiz-feedback ${result.isCorrect ? "correct" : "wrong"}`} aria-live="polite">
           {result.isCorrect
             ? "Correct!"
             : `Not quite. The correct answer is "${result.correctOptionText}".`}
@@ -141,18 +144,11 @@ export default function QuizPlay({ quiz, initialQuestionIndex = 0, onFinish, onQ
           Quit
         </button>
         {!result && (
-          <button
-            onClick={handleSubmit}
-            disabled={selectedIndex === null || submitting}
-          >
+          <button onClick={handleSubmit} disabled={selectedIndex === null || submitting}>
             {submitting ? "Submitting..." : "Submit"}
           </button>
         )}
-        {result && (
-          <button onClick={handleNext}>
-            {isLastQuestion ? "Finish" : "Next"}
-          </button>
-        )}
+        {result && <button onClick={handleNext}>{isLastQuestion ? "Finish" : "Next"}</button>}
       </div>
     </div>
   );

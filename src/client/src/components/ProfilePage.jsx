@@ -7,7 +7,7 @@ function formatDate(isoDate) {
   return new Date(isoDate).toLocaleDateString();
 }
 
-// the profile, picture and achievements are loaded by App before this page is shown
+// the profile, picture and achievements are loaded by App before this page is shown; the progress section loads its own data when opened
 export default function ProfilePage({
   profile,
   picture,
@@ -28,12 +28,16 @@ export default function ProfilePage({
         {profile ? (
           <>
             <UsernameForm username={profile.username} onUsernameChange={onUsernameChange} />
-            <p><strong>Email:</strong> {profile.email}</p>
+            <p>
+              <strong>Email:</strong> {profile.email}
+            </p>
           </>
         ) : (
           <p className="auth-error">Could not load your profile details.</p>
         )}
-        <p><strong>Language:</strong> {language || "none yet"}</p>
+        <p>
+          <strong>Language:</strong> {language || "none yet"}
+        </p>
       </div>
 
       <div className="step-actions">

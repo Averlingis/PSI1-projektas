@@ -22,7 +22,7 @@ export default function QuizResult({ quiz, onPlayAgain, onBackToQuizzes }) {
       cancelled = true;
     };
   }, [quiz.id]);
-  
+
   return (
     <div className="quiz-detail">
       <h2>{quiz.title}</h2>
@@ -50,9 +50,7 @@ export default function QuizResult({ quiz, onPlayAgain, onBackToQuizzes }) {
         <button className="secondary-button" onClick={onBackToQuizzes}>
           Back to quizzes
         </button>
-        <button onClick={onPlayAgain}>
-          Play again
-        </button>
+        <button onClick={onPlayAgain}>Play again</button>
       </div>
     </div>
   );

@@ -24,7 +24,11 @@ export default function StreakIcon() {
   if (streak === 0) return null;
 
   return (
-    <span className="streak-icon" title={`${streak} day streak`} aria-label={`${streak} day streak`}>
+    <span
+      className="streak-icon"
+      title={`${streak} day streak`}
+      aria-label={`${streak} day streak`}
+    >
       <span aria-hidden="true">🔥</span>
       <span>{streak}</span>
     </span>
