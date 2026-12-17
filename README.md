@@ -43,10 +43,6 @@ quizzes and shows them what to practise next.
 
 ## How to run
 
-You need [Docker](https://www.docker.com/products/docker-desktop/) for the app and the tests,
-the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for the tests,
-and [Node.js](https://nodejs.org/) for the client checks.
-
 ### The app
 
 ```bash
